@@ -1,0 +1,509 @@
+# El stack tecnológico del proyecto: qué tecnologías usa, los comandos con los que se
+# corre, y las herramientas de las que depende el trabajo fuera del código.
+#
+# Levantado en la fase ONBOARD de SDD (2026-12-17) a partir del código, de `requirements.txt`,
+# de `package.json`, del `.env.example` y de `HANDOFF.md`. Casi todo entra como
+# `decided-by: existing`: ya está en uso y medido, no es una propuesta.
+
+version: 1
+
+technologies:
+  # --- lenguajes y ejecución -------------------------------------------------
+  - concern: lenguaje-backend
+    choice: Python
+    version: ">=3.12"
+    status: decided
+    decided-by: existing
+    fixed: true
+    rationale: "Los pipelines viven de pandas y de los clientes de Google. La VM corre 3.12; el portátil, 3.12.3."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: lenguaje-frontend
+    choice: TypeScript
+    version: "^5.5"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "`npm run build` es `tsc -b && vite build`: el comprobador de tipos ES la única verificación estática del proyecto."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: runtime-frontend
+    choice: Node.js
+    version: ">=20 (medido en 24.15)"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Solo para construir y para `test_vad.cjs` (que transpila `vad.ts` con esbuild)."
+    adr: null
+    decision: null
+    research: null
+
+  # --- backend ---------------------------------------------------------------
+  - concern: framework-api
+    choice: FastAPI + Uvicorn
+    version: "fastapi>=0.111, uvicorn[standard]>=0.30"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Un solo proceso sirve /data, los formularios, el chat por SSE y los ajustes. Mide ~121 MB en marcha, que es lo que lo hace caber en la e2-micro de 1 GB."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: datos-tabulares
+    choice: pandas
+    version: ">=2.0"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Toda la consolidación de `status_pipeline.py` y `entreno_pipeline.py`."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: almacen-datos-salud
+    choice: "Google Sheets (hoja 'hub', vía gspread)"
+    version: "gspread>=6.0, google-auth>=2.30"
+    status: decided
+    decided-by: existing
+    fixed: true
+    rationale: >
+      La hoja es el hub: la llenan los Google Forms y los pipelines, y la lee el backend en
+      SOLO lectura (`sheets.py`, caché de 300 s). El usuario la puede abrir y corregir a
+      mano, que es media razón de que esté elegida. Limitación asumida: escribir gasta
+      cuota de LECTURA, y no sirve como base de datos multiusuario.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: almacen-conversacion
+    choice: SQLite (`jarvis.db`)
+    version: "stdlib"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Hilo de conversación y hechos aprendidos. Es de CADA máquina, no se sincroniza; la que cuenta es la de la VM. Respaldada a GCS por cron."
+    adr: null
+    decision: null
+    research: null
+
+  # --- frontend --------------------------------------------------------------
+  - concern: framework-ui
+    choice: React
+    version: "^18.3"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "SPA que lee /data una vez y renderiza todo en cliente."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: empaquetado-frontend
+    choice: Vite
+    version: "^5.3"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Dev server en :5173 y build estático que se despliega a la VM como `dist/`. Ojo: `npm run build` se queda sin memoria en 1 GB, así que se compila fuera."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: graficos
+    choice: Recharts
+    version: "^2.12.7"
+    status: decided
+    decided-by: existing
+    fixed: true
+    rationale: >
+      Siete paneles construidos sobre sus primitivas, con trampas ya pagadas y escritas
+      (ReferenceArea para bandas, label SVG custom para cajas de valor, drill-down por hover
+      activo porque el onClick de línea es poco fiable, animaciones por JS que hay que apagar
+      desde `theme.ts`). Cambiarlo es rehacer el dashboard.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: estilos
+    choice: Tailwind CSS
+    version: "^3.4"
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Tema oscuro propio en `lib/theme.ts`; sin librería de componentes."
+    adr: null
+    decision: null
+    research: null
+
+  # --- asistente -------------------------------------------------------------
+  - concern: modelo-conversacion
+    choice: "Anthropic API — Sonnet por defecto (`ANTHROPIC_MODELO=claude-sonnet-5`)"
+    version: "anthropic>=0.40"
+    status: decided
+    decided-by: human
+    fixed: false
+    rationale: >
+      Elegido el 2026-07-25 con el arnés `comparar.py` sobre el MISMO guion: el modelo local
+      de 3B no llama a `recordar`, o sea que la memoria de largo plazo no funciona con él.
+      Sonnet quedó muy cerca de Opus en tono y más correcto en esa prueba, a un tercio del
+      coste. Contrapartida asumida (riesgo #5): las conversaciones de salud salen de casa.
+      Se puede volver al local cambiando `JARVIS_PROVEEDOR`.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: modelo-enrutado
+    choice: "Anthropic Haiku (clasifica el mensaje antes de gastar el modelo caro)"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Un saludo no llega al modelo caro. En PARALELO con la llamada principal salió cuatro veces más lento (compiten dentro del mismo proceso), así que va antes, en serie."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: modelo-local-alternativo
+    choice: "Ollama `qwen2.5:3b`"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: >
+      Solo en el portátil (RTX 3060 Laptop, 6 GB de VRAM menos ~2 que usa el escritorio).
+      Medido: el 7b no cabe y la latencia baila 5-25 s; el 3b cabe entero en GPU y responde
+      en ~3 s, pero es más tonto y no guarda hechos. Queda como vía de escape si algún día
+      manda la privacidad.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: modelo-muletillas
+    choice: "Groq (`openai/gpt-oss-120b`, API de OpenAI)"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: >
+      Escribe la muletilla a medida (~720 ms). Apagado si falta `GROQ_MODELO` o la clave, y
+      cualquier fallo degrada a las pregrabadas (PR-004). Los catálogos CADUCAN: el modelo
+      que estaba puesto se retiró y las muletillas a medida llevaban semanas apagadas sin
+      que se notara. El límite de Groq es de TOKENS, no de peticiones.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: sintesis-de-voz
+    choice: "ElevenLabs `eleven_v3`"
+    version: null
+    status: decided
+    decided-by: human
+    fixed: false
+    rationale: >
+      Medido sobre la MISMA respuesta larga: Qwen3-TTS 1.7B 113 s, Qwen3-TTS 0.6B 30 s,
+      XTTS-v2 local 6,3 s, ElevenLabs 1,4 s. El requisito era ≤4-5 s y cero huecos. Flash
+      v2.5 es la mitad de precio pero PLANO, y la ironía es un requisito del personaje, no un
+      adorno. Las etiquetas inline (`[sarcastic]`) encajan con esta arquitectura porque el
+      asistente las escribe mientras genera. Coste ~$6-12/mes, con prepago como tope duro.
+      Única dependencia sin IPv6, lo que ata la VM a una IPv4 de pago (~3,65 USD/mes).
+    adr: null
+    decision: null
+    research: null
+
+  - concern: sintesis-de-voz-respaldo
+    choice: "XTTS-v2 local (coqui-tts + transformers 4.57.x), y por debajo la voz del navegador"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Carga perezosa, solo la primera vez que la nube falla, para no ocupar 2,2 GB de VRAM en balde. Solo portátil; en la VM no hay GPU."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: transcripcion
+    choice: "faster-whisper (modelo `small`) + WebRTC VAD, en el escuchador local"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Chrome suspende la Web Speech API al dejar de ver la pestaña, así que el micrófono lo lleva un proceso aparte. Transcribe solo los trozos con voz."
+    adr: null
+    decision: null
+    research: null
+
+  # --- fuentes de datos ------------------------------------------------------
+  - concern: fuente-salud
+    choice: "Intervals.icu (API REST)"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: true
+    rationale: >
+      HRV, sueño dormido, despertares y pasos, que llegan ahí desde la pulsera. Limitación
+      conocida y NO resuelta: Intervals no guarda el HRV, se lo pide al proveedor de forma
+      perezosa y solo cuando se refresca SU interfaz; por la API no hay forma de dispararlo.
+      Llega con retraso de días y eso NO es un fallo (el campo `updated` lo distingue).
+    adr: null
+    decision: null
+    research: null
+
+  - concern: fuente-entreno
+    choice: "Documento de Google Drive (`KEEP_DOC_ID`), con `keep.txt` local como respaldo"
+    version: null
+    status: decided
+    decided-by: human
+    fixed: true
+    rationale: >
+      El keep es el log de entreno que escribe el usuario a mano. Vivía en disco y no viaja
+      por git, así que la hoja se adelantaba en un equipo y el keep del otro se quedaba
+      atrás. En Drive lo edita desde donde quiera, el móvil incluido. Al leerlo se
+      normalizan los tipográficos: Google Docs convierte el guion en raya y las comillas de
+      los tempos en tipográficas, y eso rompe el parser en silencio.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: fuente-plan
+    choice: "Excel del entrenador en Drive (`DRIVE_EXCEL_ID`), vía openpyxl"
+    version: "openpyxl>=3.1"
+    status: decided
+    decided-by: existing
+    fixed: true
+    rationale: "Lo escribe el entrenador, no el proyecto: mezcla todas las etapas en una hoja y las distingue solo por el nombre de la pestaña. Bajarlo cuesta 58,5 s (una petición por pestaña, 27)."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: captura-de-datos
+    choice: "Google Forms (AM/PM/peso) + API propia de formularios del backend"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: "Los Forms siguen llenando las pestañas origen; el panel de Formularios y las herramientas del asistente escriben en las MISMAS pestañas por upsert de fecha."
+    adr: null
+    decision: null
+    research: null
+
+  # --- despliegue ------------------------------------------------------------
+  - concern: alojamiento
+    choice: "VM e2-micro en GCP (capa siempre gratuita), compartida con otro proyecto del autor"
+    version: null
+    status: decided
+    decided-by: human
+    fixed: false
+    rationale: >
+      El dashboard dejó de depender de que el portátil esté encendido. La capa gratuita da
+      720 h de e2-micro y 30 GB de disco EN TOTAL por cuenta de facturación, no por proyecto:
+      con dos VMs las horas se agotaban hacia el día 20. Por eso Jarvis se mudó a la VM del
+      otro proyecto el 2026-10-02 y la suya se borró. Sin snapshots, por decisión del
+      usuario: los datos no viven en la VM.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: acceso-remoto
+    choice: "Tailscale (`tailscale serve`, HTTPS, puerto 8443)"
+    version: null
+    status: decided
+    decided-by: human
+    fixed: false
+    rationale: >
+      Se descartó abrir el backend a la wifi con `--host 0.0.0.0`: expondría a cualquiera de
+      la red unos endpoints que ESCRIBEN en la hoja. El 8443 no es capricho: el 443 lo ocupa
+      el panel del otro proyecto, y el frontend pide rutas absolutas, así que colgarlo de un
+      subdirectorio lo rompería. En Tailscale una máquina tiene UN solo nombre.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: programacion-de-tareas
+    choice: "cron en la VM (crontab COMPARTIDO con el otro proyecto, con dos `CRON_TZ`)"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: >
+      El pipeline corre a las 00:00 y de 06:00 a 23:00 cada hora; el respaldo de memoria a
+      las 03:30. `CRON_TZ` aplica a las líneas que vienen DESPUÉS, así que no se reordenan.
+      Esto es, de hecho, la Fase 3 del roadmap antiguo: ya está hecha, aunque `roadmap.md` y
+      el `README.md` sigan diciendo que está pendiente.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: respaldo
+    choice: "Google Cloud Storage (`gs://jarvis-respaldos-health-boost`, versionado)"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: >
+      `jarvis.db` era lo único sin copia. No va a Drive porque un service account no puede
+      ser propietario de ficheros allí (no tiene cuota). Escribe siempre el mismo objeto y el
+      versionado del bucket da el histórico gratis. La VM tiene scope `devstorage.read_only`,
+      así que usa la clave del service account; y el script VERIFICA que el objeto está y es
+      reciente, porque `gcloud storage cp` llegó a imprimir el error y salir con 0.
+    adr: null
+    decision: null
+    research: null
+
+  - concern: despliegue
+    choice: "`desplegar.sh` (empaqueta el `dist/` y el código, lo sube por scp y reinicia el servicio)"
+    version: null
+    status: decided
+    decided-by: existing
+    fixed: false
+    rationale: >
+      El `.env` NO viaja con él: la VM necesita su propia copia, y una variable nueva que
+      falte allí no da error. Imprime `commit desplegado: <sha>` al final — es la única
+      comprobación honesta de que llegó, porque estuvo roto un día imprimiendo "4/4" y sin
+      desplegar nada.
+    adr: null
+    decision: null
+    research: null
+
+  # --- pendientes de decidir -------------------------------------------------
+  - concern: integracion-continua
+    choice: null
+    version: null
+    status: proposed
+    decided-by: null
+    fixed: false
+    rationale: "No hay CI. Los siete scripts de prueba y `npm run build` se pasan a mano, así que pasarlos depende de acordarse. Decisión del usuario: es el item RM-07 del roadmap."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: lint-y-tipos-python
+    choice: null
+    version: null
+    status: proposed
+    decided-by: null
+    fixed: false
+    rationale: "No hay linter ni comprobador de tipos en Python. En un proyecto cuyo fallo típico es 'un número en vez de un error', un `ruff` sería barato; añadirlo a 5.000 líneas ya escritas no lo es tanto. Decisión del usuario: es el item RM-07 del roadmap."
+    adr: null
+    decision: null
+    research: null
+
+  - concern: app-movil
+    choice: "Expo / React Native (decidido, SIN empezar)"
+    version: null
+    status: proposed
+    decided-by: human
+    fixed: false
+    rationale: >
+      Decidido en `docs/app_movil.md` y no vuelto a plantear: una PWA llegaría a Play Store
+      pero sin voz, y la voz es lo que hace a Jarvis Jarvis (`webkitSpeechRecognition` no
+      existe en iOS y es flaky en Chrome Android, el SO mata el micro en segundo plano).
+      Android para probar, las dos como meta. Entra como `proposed` porque no hay ni una
+      línea escrita.
+    adr: null
+    decision: null
+    research: null
+
+# Comandos del proyecto, por propósito.
+commands:
+  install:
+    - "python -m venv venv && ./venv/bin/pip install -r requirements.txt"
+    - "cd dashboard/frontend && npm install"
+  test:
+    # No hay lanzador único: es un hueco conocido (ver constitution.md §4).
+    - "for t in test_cafeina test_entreno test_formularios test_memoria test_meteo test_panorama test_vocabulario; do ./venv/bin/python $t.py || break; done"
+    - "node test_vad.cjs"
+  check:
+    # `tsc -b` dentro del build es la única comprobación estática que hay.
+    - "cd dashboard/frontend && npm run build"
+  build:
+    - "cd dashboard/frontend && npm run build"
+  run:
+    - "./run.sh"                 # pipeline + backend (:8099) + frontend (:5173)
+    - "./run.sh --no-pipeline"   # solo servir, sin tocar datos
+    - "./venv/bin/python status_pipeline.py"   # solo actualizar datos
+  notes:
+    # El sandbox de Bash bloquea los binds: arrancar servidores con el sandbox desactivado.
+    # El backend va en el 8099, NO en el 8000 (lo ocupa otra app).
+    - "El servicio de voz local escucha en :8123 y solo existe en el portátil."
+
+# Las herramientas de las que depende el trabajo fuera del código.
+tools:
+  - purpose: control-de-versiones
+    tool: "git + GitHub (repositorio PÚBLICO desde el 2026-11-19)"
+    access: cli
+    where: "`origin/main`; el repo cuelga de la cuenta del autor"
+    use: "Único canal de sincronización entre los dos equipos de desarrollo."
+    status: decided
+    practice: EP-001
+
+  - purpose: issue-tracker
+    tool: null
+    access: manual
+    where: null
+    use: "No hay. Lo pendiente vive en `HANDOFF.md` (§0 y §9) y en la memoria de Claude Code. A partir de ahora, en `.sdd/roadmap.md`."
+    status: proposed
+    practice: null
+
+  - purpose: docs
+    tool: "Markdown en el propio repositorio"
+    access: cli
+    where: "`CLAUDE.md`, `HANDOFF.md`, `README.md`, `docs/`, y ahora `.sdd/`"
+    use: "Toda la documentación interna va en español y versionada; el README en inglés."
+    status: decided
+    practice: EP-009
+
+  - purpose: captura-de-datos-del-usuario
+    tool: "Google Forms + Google Sheets + un documento de Google Docs (el keep)"
+    access: manual
+    where: "Hoja 'Health_booster_data' y el documento de `KEEP_DOC_ID`"
+    use: "Lo rellena el usuario; es la entrada de datos del sistema."
+    status: decided
+    practice: null
+
+  - purpose: monitorizacion
+    tool: "`logs/backend.log` (rotación a 5 MB) y el semáforo de huecos (`huecos.py`) en la UI"
+    access: manual
+    where: "La máquina que corra el backend; el panel de Formularios"
+    use: >
+      No hay monitorización de verdad. El semáforo compara las pestañas origen con lo que
+      debería haber y pone en ámbar o rojo lo que falta, incluida la luz 'Plan (nombres de
+      ejercicio)' que es la red de seguridad del enrutado automático de pestañas.
+    status: decided
+    practice: null
+
+  - purpose: ci
+    tool: null
+    access: manual
+    where: null
+    use: "No hay. Las pruebas y el build se pasan a mano."
+    status: proposed
+    practice: null
+
+  - purpose: verificacion-visual
+    tool: "Chrome headless (`--headless=new --force-prefers-reduced-motion`) y CDP por WebSocket"
+    access: cli
+    where: "Local"
+    use: "Capturas de los paneles y pruebas de hover/clic. Los selectores se acotan al overlay `.fixed`, o el panel compacto de fondo ensucia la prueba."
+    status: decided
+    practice: EP-008
+
+  - purpose: nube
+    tool: "Google Cloud (proyectos `health-boost-500507` y el del otro proyecto del autor)"
+    access: cli
+    where: "`gcloud`; VM e2-micro en `us-central1-a`, buckets de respaldo"
+    use: "Alojamiento, respaldos y el service account que da acceso a Sheets y Drive."
+    status: decided
+    practice: null
+
+  - purpose: agentes
+    tool: "Claude Code, con `CLAUDE.md` y memoria de proyecto"
+    access: cli
+    where: "Local, en los dos equipos"
+    use: "Es como se desarrolla el proyecto. Las reglas operativas viven en `CLAUDE.md`."
+    status: decided
+    practice: null

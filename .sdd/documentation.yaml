@@ -1,0 +1,152 @@
+# El catálogo de documentación del proyecto: cada documento que hay que mantener al día,
+# aparte de los ficheros fundacionales, y qué lo obliga a actualizarse.
+#
+# Levantado en la fase ONBOARD de SDD (2026-12-17) a partir de lo que ya existe en el
+# repositorio. Aquí NO hay nada exigido por una empresa, un contrato ni una regulación: el
+# proyecto es personal y monousuario, y eso está verificado (product.md §7.2 y §8.1). Todo
+# lo de abajo lo exige el equipo (es decir, el propio autor) por una razón concreta, que va
+# escrita en `purpose`.
+
+version: 1.1.0
+
+documents:
+  - path: README.md
+    purpose: >
+      La carta de presentación del repositorio PÚBLICO, en inglés, escrita para que la lean
+      empresas que trabajan en inglés. Cuenta lo construido con las CIFRAS MEDIDAS, no con
+      adjetivos, y dedica una sección entera a los fallos que devolvían un número en vez de
+      un error, que es lo que de verdad se lee.
+    required-by: "team: práctica EP-009 de la constitución"
+    update-when:
+      - "se cierra una capacidad del producto"
+      - "cambia una cifra medida (latencia, coste, tamaño)"
+      - "cambia el stack o la forma de arrancar el proyecto"
+      - "se arregla un fallo de los que devuelven un número en vez de un error"
+    format: >
+      INGLÉS (es el único documento del proyecto que no va en español). Estructura actual:
+      Highlights → Panels in detail → Architecture (diagrama ASCII) → el asistente →
+      Bugs that return a number instead of an error → Tech stack → Getting started →
+      Roadmap → Notes. Voz propia: frases cortas, cifras, nada de superlativos. Pasar la
+      skill `declauding` sobre la prosa nueva.
+    status: active
+
+  - path: CLAUDE.md
+    purpose: >
+      Las instrucciones operativas para quien (o lo que) trabaje en el repositorio: dónde
+      está cada cosa, las convenciones firmes y la lista de "cosas que cuesta redescubrir".
+      Es lo primero que lee un agente, y lo que impide repetir un fallo ya pagado.
+    required-by: "team"
+    update-when:
+      - "una decisión firme cambia o se toma"
+      - "se descubre algo que costó tiempo redescubrir (la regla va con su fallo detrás, o se borra en la siguiente limpieza por parecer arbitraria)"
+      - "cambia una convención de idioma, de nombres o del repositorio"
+      - "cambia lo que NO va al repositorio o lo que no viaja por git"
+    format: >
+      Español. Secciones: dónde está cada cosa · dos equipos de desarrollo · convenciones ·
+      cosas que cuesta redescubrir · el repo es público · ficheros que nunca van al repo ·
+      comandos. Cada entrada de "cosas que cuesta redescubrir" DEBE llevar el porqué y, si
+      lo tiene, el fallo concreto y su fecha.
+    status: active
+
+  - path: HANDOFF.md
+    purpose: >
+      El **histórico narrativo** del proyecto, y SOLO eso (decidido por el usuario el
+      2026-12-17, cerrando el item RM-17): qué pasó, qué se midió, por qué se decidió cada
+      cosa y qué camino se descartó, para no reintentarlo. Es lo que permite retomar el
+      proyecto meses después y en la otra máquina. No es normativo: donde contradiga a
+      `.sdd/`, manda `.sdd/`.
+    required-by: "team"
+    update-when:
+      - "se cierra una sesión de trabajo con cambios reales"
+      - "se descarta un camino (se anota POR QUÉ se descartó, para no reintentarlo)"
+      - "cambia la VM, el despliegue o la configuración"
+      - "NUNCA para apuntar un pendiente ni una regla: los pendientes van a `.sdd/roadmap.md` y las reglas a `.sdd/constitution.md`"
+    format: >
+      Español, por secciones numeradas, con §0 como "lo primero" y una sección por tema
+      grande. **SOLO SE AÑADE**: lo que ya está escrito no se reescribe ni se reordena, porque
+      el valor del fichero es que dice lo que se sabía en cada momento. Las decisiones llevan
+      fecha y, cuando existe, el número medido. §0 ya NO lleva su propia lista de pendientes:
+      apunta a `.sdd/roadmap.md` (cambiado el 2026-12-17). Lo que quede escrito como pendiente
+      en las secciones viejas es historia de cuándo se abrió, no la lista viva. Es el fichero
+      más largo del repositorio (>2.200 líneas) y así se queda.
+    status: active
+
+  - path: docs/app_movil.md
+    purpose: >
+      Las decisiones cerradas de la app móvil (para no volver a plantearlas) y el análisis de
+      qué haría falta para comercializar el sistema: multiusuario, autenticación y RGPD
+      art. 9. Esa segunda parte conviene que se lea: enseña que los límites del sistema están
+      identificados.
+    required-by: "team"
+    update-when:
+      - "se toma o se revisa una decisión de la app móvil"
+      - "cambia la forma en que el móvil llega al backend"
+      - "cambia el límite de alcance sobre comercializar"
+    format: "Español. Qué hacer al llegar · la red · tabla de decisiones cerradas con su porqué · qué se reaprovecha · trampas conocidas · sobre comercializar."
+    status: active
+
+  - path: docs/reconstruir_vm.md
+    purpose: >
+      Cómo se vuelve a montar la VM desde cero, con los comandos que se ejecutaron DE VERDAD
+      en la migración. Es la alternativa deliberada a pagar snapshots: el plan de
+      recuperación del proyecto.
+    required-by: "team"
+    update-when:
+      - "cambia la VM, su proyecto de nube, su ruta, su usuario o su puerto"
+      - "cambia el crontab (que es compartido con otro proyecto)"
+      - "cambia un respaldo o su bucket"
+      - "cambia `desplegar.sh`"
+    format: >
+      Español, por pasos numerados, con los comandos reales. Mantiene a propósito los
+      detalles que hacen el documento reproducible (el tailnet, los IDs de proyecto y el
+      nombre de la VM se publicaron a propósito: no son credenciales). NUNCA una credencial.
+    status: active
+
+  - path: docs/fase2_plan.md
+    purpose: "El plan aprobado del asistente conversacional, con el orden de trabajo y qué está hecho."
+    required-by: "team"
+    update-when:
+      - "se completa o se cambia una parte del asistente"
+    format: >
+      Español. Histórico, en su mayor parte: lo vivo de este documento migró a `product.md`
+      (CAP-06, CAP-07) y a `.sdd/roadmap.md`. RM-17 se cerró el 2026-12-17 SIN tocar este
+      fichero: se queda como está, porque es histórico y no le hace daño a nadie.
+    status: active
+
+  - path: .env.example
+    purpose: >
+      La plantilla de configuración: la ÚNICA forma de saber qué variables necesita una
+      máquina, porque el `.env` no viaja ni por git ni por el despliegue. Cada variable lleva
+      explicado qué pasa si falta.
+    required-by: "team"
+    update-when:
+      - "se añade, se quita o se renombra una variable de entorno — SIEMPRE, en el mismo cambio"
+    format: >
+      Español, comentado. Cada variable dice qué hace, qué pasa si se deja vacía y, cuando
+      hay una medición detrás, el número. HOY ESTÁ INCOMPLETO: le faltan `ELEVENLABS_*`,
+      `KEEP_DOC_ID` y las variables del escuchador y del servicio de voz. Una máquina sin
+      `KEEP_DOC_ID` se desincroniza sin dar error, que es justo el fallo que PR-001 prohíbe.
+    status: active
+
+  - path: docs/adr/ADR-NNNN-*.md
+    purpose: >
+      Un registro por decisión arquitectónica. El proyecto tiene una decena de decisiones
+      grandes y ningún ADR: hoy viven como tabla en `architecture.md` §8.1 y como prosa en
+      `HANDOFF.md`.
+    required-by: "team: lo exige la metodología SDD para toda puerta de un solo sentido"
+    update-when:
+      - "se settlea una decisión difícil de revertir (one-way door) en la fase Design"
+      - "se cierra un item de roadmap de tipo `decision`"
+    format: "La plantilla `adr.md` de la skill `sdd-kit:sdd-methodology`. Español."
+    status: active     # activo como obligación: la carpeta todavía NO existe
+
+  - path: roadmap.md
+    purpose: >
+      El roadmap ANTIGUO, por fases (1 a 4), de julio de 2026. Se queda como histórico
+      intencional, pero ya NO es la fuente de verdad: lo es `.sdd/roadmap.md`. Hoy contradice
+      al repositorio (da la Fase 3 por pendiente cuando el cron lleva meses corriendo).
+    required-by: "team"
+    update-when:
+      - "nunca: es histórico. Si estorba, se retira: decisión del usuario"
+    format: "Español. Congelado."
+    status: retired

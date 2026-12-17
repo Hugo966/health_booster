@@ -5,6 +5,18 @@
 
 ## 0. LO PRIMERO — pendientes del 2026-09-12 (leer antes de tocar nada)
 
+> **LOS PENDIENTES VIVOS YA NO ESTÁN AQUÍ: están en `.sdd/roadmap.md`.** Decidido el
+> 2026-12-17 (item RM-17): este fichero es el **histórico narrativo** del proyecto y **solo
+> se le añade** — qué pasó, qué se midió y por qué se descartó un camino. Las reglas nuevas
+> van a `.sdd/constitution.md` y los pendientes a `.sdd/roadmap.md`. El porqué está en
+> `.sdd/constitution.md` §6.1.
+>
+> Lo que sigue escrito en esta sección **no se ha borrado y no se va a borrar**, pero se lee
+> como historia: dice lo que estaba abierto el 2026-09-12 y el 2026-11-11, no lo que está
+> abierto hoy. Para saber qué toca ahora, el roadmap. Dos de los pendientes de aquí abajo
+> siguen vivos y están allí con su ID: medir el VAD en el coche es **RM-06**, y la voz del
+> móvil que pierde palabras es **RM-08**.
+
 Escrito en el portátil al cerrar la sesión. Cada punto lleva el porqué, porque el orden
 importa y saltárselo tiene consecuencias.
 

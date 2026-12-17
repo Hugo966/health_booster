@@ -1,0 +1,186 @@
+# El catálogo de skills del proyecto: las que se usan como referencia para sus tecnologías,
+# sus patrones y sus prácticas.
+#
+# Levantado en la fase ONBOARD de SDD (2026-12-17) como PROPUESTA, y contestado por el
+# usuario el mismo día: adoptó cuatro de las propuestas (`debugging-and-error-recovery`,
+# `code-review-and-quality`, `documentation-and-adrs` y `claude-api`) y rechazó `checkpoint`.
+# Las que siguen en `proposed` NO están rechazadas: están aplazadas, y cada una dice en
+# `decision` qué tendría que pasar para volver a plantearla. Una skill `proposed` no se carga.
+#
+# Todas las skills listadas viven en `~/.claude/skills/` o en plugins de Claude Code, no en
+# el repositorio: no hace falta instalarlas para trabajar en el proyecto, pero una máquina
+# sin ellas trabajará sin esa guía y hay que decirlo.
+
+version: 1.1.0
+
+skills:
+  # --- la propia metodología -------------------------------------------------
+  - skill: sdd-kit:sdd-methodology
+    covers: [metodología SDD, plantillas de los ficheros fundacionales]
+    use-when: [onboard, define, design, build, verify, document, release]
+    why: "Define qué ficheros existen, qué lleva cada uno y cómo se enlazan los IDs. Sin ella no se puede rellenar ninguno."
+    source: "plugin sdd-kit (marketplace sdd-marketplace), ya instalado"
+    status: approved
+
+  - skill: sdd-kit:sdd-onboarding
+    covers: [ficheros fundacionales]
+    use-when: [onboard]
+    why: "Es la que ha producido este catálogo y el resto de `.sdd/`."
+    source: "plugin sdd-kit, ya instalado"
+    status: approved
+
+  - skill: sdd-kit:sdd-roadmap
+    covers: [roadmap.md]
+    use-when: [onboard, define, document]
+    why: "Mantiene los items pequeños, con su tipo y en orden. Es por donde entran los items nuevos."
+    source: "plugin sdd-kit, ya instalado"
+    status: approved
+
+  # --- lo que ya es práctica escrita del proyecto ----------------------------
+  - skill: ponytail:ponytail
+    covers: [PR-008]
+    use-when: [design, build]
+    why: >
+      PR-008 (proporción) es exactamente lo que hace esta skill: preguntar si algo hace falta
+      antes de construirlo, y preferir la biblioteca estándar y una línea a cincuenta. El
+      usuario ya la tiene activa. Encaja especialmente con un backend de 16 módulos planos que
+      ha resistido la tentación de las capas.
+    source: "plugin ponytail, ya instalado"
+    status: approved
+
+  - skill: declauding
+    covers: [EP-009, "README.md", "documentación de `docs/`"]
+    use-when: [document, release]
+    why: >
+      El `README.md` es la carta de presentación de un repositorio PÚBLICO, escrito para que
+      lo lean empresas, y está redactado con una voz muy concreta. Esta skill existe para
+      que la prosa nueva no desentone de esa voz.
+    source: "~/.claude/skills/declauding"
+    status: approved
+
+  - skill: browser-testing-with-devtools
+    covers: [EP-007, EP-008, "frontend"]
+    use-when: [build, verify]
+    why: >
+      La verificación del frontend ya se hace por CDP con Chrome headless, con dos trampas
+      pagadas y escritas (acotar el selector al overlay `.fixed`, y las animaciones de
+      Recharts que no avanzan sin `--force-prefers-reduced-motion`).
+    source: "~/.claude/skills/browser-testing-with-devtools"
+    status: approved
+
+  # --- contestadas el 2026-12-17: cuatro adoptadas, cinco aplazadas ----------
+  # Las `approved` de aquí abajo se cargan como las de arriba. Las que quedan en
+  # `proposed` están APLAZADAS, no rechazadas: su campo `decision` dice qué tendría que
+  # pasar para volver a plantearlas, y mientras tanto no se cargan.
+  - skill: debugging-and-error-recovery
+    covers: [PR-001, PR-006]
+    use-when: [build, verify]
+    why: >
+      Es la skill que más encaja con este proyecto: su fallo característico no lanza
+      excepción, vuelve como una cifra plausible, y la regla del proyecto es medir antes de
+      adivinar (ya se falló dos veces adivinando la causa de lo del reconocedor de Android).
+    source: "~/.claude/skills/debugging-and-error-recovery"
+    status: approved
+    decision: "adoptada por el usuario el 2026-12-17"
+
+  - skill: test-driven-development
+    covers: [EP-003, "los test_*.py"]
+    use-when: [build]
+    why: >
+      El proyecto ya tiene la costumbre de dejar una comprobación ejecutable detrás de cada
+      lógica que puede mentir en silencio. Ojo al adoptarla: aquí NO hay framework de
+      pruebas, y meterlo contradiría PR-008; lo que se quiere es el ciclo, no pytest.
+    source: "~/.claude/skills/test-driven-development"
+    status: proposed
+    decision: "aplazada el 2026-12-17: no adoptada ahora. Se replantea si EP-003 deja de cumplirse solo, o si alguna feature necesita el ciclo rojo-verde de verdad. Lo que se querría es el ciclo, NUNCA pytest (PR-008)"
+
+  - skill: code-review-and-quality
+    covers: [PR-001, "la actividad de revisión de SDD"]
+    use-when: [build, verify]
+    why: "SDD exige revisión independiente en cada tarea y en la feature entera, y aquí no hay un segundo humano que revise."
+    source: "~/.claude/skills/code-review-and-quality"
+    status: approved
+    decision: "adoptada por el usuario el 2026-12-17"
+
+  - skill: documentation-and-adrs
+    covers: [architecture.md §8.1, "docs/adr/"]
+    use-when: [design, document]
+    why: >
+      El proyecto tiene una decena de decisiones arquitectónicas grandes y ningún ADR:
+      `docs/adr/` no existe. Esta skill da la forma del primero.
+    source: "~/.claude/skills/documentation-and-adrs"
+    status: approved
+    decision: "adoptada por el usuario el 2026-12-17"
+
+  - skill: claude-api
+    covers: [modelo-conversacion, modelo-enrutado, modelo-muletillas]
+    use-when: [design, build]
+    why: >
+      El asistente llama directamente a la API de Anthropic (streaming, herramientas, caché de
+      prompt, conteo de tokens) y los identificadores de modelo y los precios caducan — ya le
+      pasó al proyecto con el catálogo del proveedor de las muletillas.
+    source: "plugin de Claude Code, disponible en la sesión"
+    status: approved
+    decision: "adoptada por el usuario el 2026-12-17"
+
+  - skill: frontend-ui-engineering
+    covers: [framework-ui, graficos, EP-007]
+    use-when: [design, build]
+    why: "Los paneles, el táctil y la accesibilidad del movimiento. Aquí hay reglas propias que mandan sobre la skill (alturas en px, animaciones apagadas desde el tema)."
+    source: "~/.claude/skills/frontend-ui-engineering"
+    status: proposed
+    decision: "aplazada el 2026-12-17: no adoptada ahora. Se replantea al empezar CAP-11 (la app móvil), que es cuando habría frontend nuevo de verdad en vez de retoques"
+
+  - skill: ci-cd-and-automation
+    covers: [integracion-continua]
+    use-when: [design, build]
+    why: "Para el hueco de verificación: no hay CI ni lanzador de pruebas. Solo aplica si el usuario decide cerrarlo: es el item RM-07 del roadmap."
+    source: "~/.claude/skills/ci-cd-and-automation"
+    status: proposed
+    decision: "aplazada el 2026-12-17: depende del item RM-07 del roadmap, que todavía no está decidido. Si el usuario decide que no hay CI, esta pasa a `retired`"
+
+  - skill: api-and-interface-design
+    covers: ["la API HTTP de formularios", CAP-11]
+    use-when: [design]
+    why: >
+      La API de formularios es la costura sobre la que se va a construir la app móvil, y es lo
+      único del sistema con dos consumidores. Fuera de ahí, el proyecto NO quiere interfaces
+      (PR-008).
+    source: "~/.claude/skills/api-and-interface-design"
+    status: proposed
+    decision: "aplazada el 2026-12-17: no adoptada ahora. Se replantea al empezar CAP-11, que es cuando la API de formularios pasa a tener dos consumidores de verdad"
+
+  - skill: security-and-hardening
+    covers: [NC-001, NC-002, "architecture.md §6.1"]
+    use-when: [verify, release]
+    why: >
+      Alcance acotado a lo que de verdad aplica: que no se publique un secreto ni un dato
+      personal en un repositorio público. NO para pedir autenticación ni control de acceso:
+      eso está explícitamente fuera de alcance (product.md §7.2).
+    source: "~/.claude/skills/security-and-hardening"
+    status: proposed
+    decision: "aplazada el 2026-12-17: no adoptada ahora. NC-001 y NC-002 se verifican hoy por `.gitignore` y revisión del diff, y eso ha aguantado. Se replantea si vuelve a estar a punto de publicarse algo que no debía (pasó el 2026-11-12 con un fichero `env2`)"
+
+  # --- rechazada -------------------------------------------------------------
+  # NO se adopta. Lo decidió el usuario el 2026-12-17 y queda escrito aquí para que no se
+  # vuelva a plantear: escribe el estado en `ESTADO.md` y este proyecto lo lleva en
+  # `HANDOFF.md`, que acaba de quedar fijado como el histórico narrativo del proyecto
+  # (constitution.md §6.1). Adoptarla partiría el registro en dos ficheros, que es justo el
+  # problema que RM-17 cerró.
+  - skill: checkpoint
+    covers: ["HANDOFF.md"]
+    use-when: [document]
+    why: >
+      Hace lo que el proyecto ya hace a mano (volcar el estado antes de perder contexto), PERO
+      escribe en `ESTADO.md` y este proyecto lleva su estado en `HANDOFF.md`, así que
+      adoptarla tal cual partiría el registro en dos ficheros. Se deja anotada para que no se
+      vuelva a plantear sin resolver eso antes.
+    source: "~/.claude/skills/checkpoint"
+    status: retired
+    decision: "rechazada por el usuario el 2026-12-17: escribe en `ESTADO.md` y el estado de este proyecto vive en `HANDOFF.md`. No replantearla sin resolver eso antes"
+
+# Huecos: no hay skill que cubra el dominio de este proyecto —la notación del keep, el
+# cruce con el plan del entrenador, las métricas de ciencia del deporte (sRPE, series duras,
+# e1RM)— ni la capa de voz (TTS con etiquetas de intención, detección de voz, latencia
+# conversacional). Esa guía vive en `CLAUDE.md`, `HANDOFF.md` §13-§19 y en este `.sdd/`, y
+# es lo que habría que convertir en skill propia si alguna vez se quiere externalizar.
