@@ -54,10 +54,21 @@ except Exception:
 
 BACKEND = os.environ.get("JARVIS_BACKEND", "http://localhost:8099")
 TTS = os.environ.get("JARVIS_TTS", "http://localhost:8123")
-# La MISMA sesión que usa el navegador (ver `SESION_FIJA` en chat.ts): el hilo vive en
-# el backend y tiene que ser una sola conversación. Con sesiones distintas, lo hablado
-# por micro no aparecía en el chat ni Jarvis lo recordaba al escribir después.
-SESION = os.environ.get("JARVIS_SESION", "hugo")
+# El hilo vive en el backend y tiene que ser UNA sola conversación: con sesiones
+# distintas, lo hablado por micro no aparece en el chat ni Jarvis lo recuerda al
+# escribir después. El navegador la monta en `idSesion()` (chat.ts), y aquí se monta
+# igual, no se copia a mano: lleva la fecha, así que un valor fijo no puede coincidir.
+SESION_BASE = os.environ.get("JARVIS_SESION", "hugo")
+
+
+def sesion():
+    """El id del hilo de HOY: la base más la fecha local, como lo arma el navegador.
+
+    La fecha se calcula al MANDAR, no al arrancar, porque el escuchador se queda vivo
+    días enteros: fijándola al importar, pasada la medianoche seguiría hablándole al
+    hilo de ayer mientras el navegador ya escribe en el de hoy.
+    """
+    return f"{SESION_BASE}-{time.strftime('%Y-%m-%d')}"
 
 # 16 kHz mono: lo que piden tanto webrtcvad como Whisper. Marcos de 30 ms (el VAD solo
 # admite 10/20/30).
@@ -208,7 +219,7 @@ class Escuchador:
         pendiente, dicho_algo = "", False
         try:
             with requests.post(f"{BACKEND}/chat/stream",
-                               json={"sesion": SESION, "mensaje": texto},
+                               json={"sesion": sesion(), "mensaje": texto},
                                stream=True, timeout=120) as r:
                 for linea in r.iter_lines(decode_unicode=True):
                     if not linea or not linea.startswith("data: "):
