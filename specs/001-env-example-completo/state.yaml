@@ -7,23 +7,35 @@ feature: F001
 title: "Completar `.env.example`"
 roadmap-item: RM-01
 kind: change
-phase: verify
-step: "Las tres tareas integradas. Suite completa en verde (8 test_*.py + test_vad.cjs + el build del frontend), test_entorno.py dentro y en verde"
-status: ready
+phase: design
+step: "Verify ejecución 1 CERRADA con fallo. La comprobación completa pasó entera (8 test_*.py + test_vad.cjs + el build, 24 de 24 criterios, 5 de 5 cualidades), pero la revisión independiente de la feature (reviews/feature-1.md) dio changes-required con 1 bloqueante. Los 5 hallazgos aceptados, ninguno rechazado (reviews/feature-1-answers.md)"
+status: blocked
 next: >
-  Arrancar Verify (`sdd-verify`): correr todas las comprobaciones del proyecto contra la
-  rama, enseñar qué prueba cada criterio de aceptación, verificar las cinco cualidades y
-  dejarlo todo en `evidence/`; después, una revisión independiente de la feature entera.
-  En `evidence/` ya está la demostración de AC-07.3.
-  TRES COSAS PENDIENTES DEL USUARIO, ninguna bloquea Verify: (1) OQ-05, si D-02 merece ser
-  el ADR-0001; (2) R1-02 de T-01, si se generaliza el comentario que nombra el modelo de su
-  portátil, que infringe NC-002 desde antes de esta feature; (3) el comentario caducado de
-  `escucha.py:57-59`, candidato de roadmap que NFR-03 prohibió arreglar aquí.
-  Y la rama NO está pusheada: eso lo decide él.
+  Volver a Design (`sdd-design`, tareas de arreglo tras Verify) y sacar DOS tareas de los
+  dos fallos de `evidence/run-1.md` §4:
+  (1) la cabecera de `.env.example` (líneas 22-24) dice que las TRES `VITE_*` viven en
+  `dashboard/frontend/.env.production`, y `VITE_JARVIS_PROVEEDOR` no está ahí ni puede
+  estar: es un override de desarrollo (`chat.ts:27-29`) y ese fichero solo lo lee
+  `npm run build`. Es una frase, no toca ningún `.py` ni `.ts`;
+  (2) `design.md@4` §5.2 dice que el default de `JARVIS_SESION` es un nombre de sesión FIJO,
+  y desde `1033957` es la BASE a la que se le pega la fecha. La plantilla ya dice lo
+  correcto; lo que falta es poner al día la tabla de la que Build escribe.
+  Construidas en Build, se vuelve a Verify como ejecución 2, con la revisión de la feature
+  otra vez (una ronda por ejecución).
+  UNA PREGUNTA NUEVA PARA EL USUARIO, H-05: la justificación de REQ-08 en
+  `requirements.md@2` arrastra la misma frase falsa que (1). Los requisitos están aprobados,
+  así que corregirlos es de Define y lo decide él.
+  SIGUEN ABIERTAS Y NO BLOQUEAN: OQ-05 (si D-02 merece ser el ADR-0001) y, para el inbox del
+  roadmap en Document, que `.env.example:142` manda ejecutar `scratchpad/elegir_modelo.py`,
+  que el repositorio no lleva (texto anterior a esta feature, R1-05).
+  Y la rama SIGUE SIN PUSHEAR: eso lo decide él.
 waiting-for-human:
   - OQ-05  # ¿D-02 merece ser el ADR-0001 del proyecto? No bloquea; está en design.md@4 §10
+  - H-05   # ¿Se corrige también la justificación de REQ-08, que está aprobada y dice algo falso?
 
-blocked-by: []
+blocked-by:
+  - "Fallo 1 de evidence/run-1.md §4 — `.env.example:22-24` manda configurar `VITE_JARVIS_PROVEEDOR` donde no surte efecto. Choca con el enunciado de REQ-08 y con PR-001. Está en el código de la feature"
+  - "Fallo 2 de evidence/run-1.md §4 — `design.md@4` §5.2 desfasado sobre `JARVIS_SESION`. Está en el diseño; no afecta a ningún criterio"
 
 tasks:
   T-01: integrated
@@ -57,3 +69,7 @@ history:
   - "2026-12-17 build/T-02: implementada y revisada en subagentes distintos (reviews/task-T-02-r1.md): APPROVE, 0 bloqueantes y 2 menores, los dos ciertos y los dos arreglados. R1-01: la leyenda del bloque 0 prometía sin excepción algo que JARVIS_SESION no cumple. R1-02: la plantilla repetía una afirmación CADUCADA de escucha.py:57-59, que remite a SESION_FIJA de chat.ts, constante que ya no existe (hoy la sesión lleva la fecha pegada, chat.ts:78-85). La causa de raíz, el comentario de escucha.py, NO se arregla aquí: NFR-03 lo prohíbe y queda escalada. Suite 8/8"
   - "2026-12-17 build/T-01: implementada en su subagente y revisada en otro (reviews/task-T-01-r1.md): APPROVE, 0 bloqueantes y 2 menores. R1-01 (GOOGLE_SA_JSON no nombraba a respaldar_memoria.py, que revienta con KeyError) arreglado en modo fix-review. R1-02 (el comentario de Ollama nombra el modelo del portátil, contra NC-002) RECHAZADO para esta tarea por anterior a la feature y ya publicado, y escalado al usuario. Suite 8/8 tras integrar"
   - "2026-12-17 build/línea base: las 8 pruebas (7 test_*.py + test_vad.cjs) y el build del frontend pasan. CERO fallos conocidos, así que cualquier rojo posterior es de esta feature"
+  - "2026-12-17 verify/comprobación (ejecución 1, sobre be9f533): 8 test_*.py + test_vad.cjs + el build del frontend, todo verde y sin fallos conocidos. Los 24 criterios demostrados (5 por ejecución y 19 por inspección, que es lo decidido en requirements.md §4) y las 5 cualidades verificadas. Tres experimentos ejecutados y revertidos: AC-07.2 con un os.getenv(\"ZZZ_PRUEBA\") en otro .py trackeado, AC-07.3 contra la plantilla de 665e2fb (nombra las 19) y AC-07.4 con un audit hook (0 eventos de red, 1 subproceso, 58 ficheros, ninguno sensible). evidence/run-1.md, result pass"
+  - "2026-12-17 verify/salvedad de NFR-03: el diff de la rama contra 665e2fb incluye dashboard/escucha/escucha.py, que NO es de esta feature — viene de main (1033957) y entró por el merge be9f533. Los cinco commits propios solo tocan .env.example, test_entorno.py y specs/. Se verificó que la plantilla y ese código dicen lo mismo sobre JARVIS_SESION (base + fecha), que es lo que exige REQ-06"
+  - "2026-12-17 verify/revisión de la feature (ronda 1, en subagente aparte con SOLO los ficheros): changes-required, 1 bloqueante y 4 menores. Los cinco aceptados, ninguno rechazado. El bloqueante (R1-01) lo reprodujo Verify antes de aceptarlo: `dashboard/frontend/.env.production` declara dos claves, no tres. R1-03 destapó cuatro recuentos míos que no se reproducían (ninguno cambiaba un veredicto): corregidos en evidence/run-1.md y dicho en su §6"
+  - "2026-12-17 verify/cierre: evidence/run-1.md pasa a result fail por el Fallo 1. La feature VUELVE A DESIGN a sacar dos tareas de arreglo. Nada del producto se tocó en Verify: los dos experimentos que modificaron ficheros (AC-07.2 y AC-07.3) se revirtieron y el árbol quedó limpio. Sin push"

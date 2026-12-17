@@ -114,6 +114,28 @@ feature: F001
   que dice qué pasa con la cadena vacía. «Ya es público» explica por qué el código se queda,
   no autoriza a copiarlo a un fichero nuevo: REQ-05 (Must) sigue mandando.
 
+### H-05: ¿Se corrige también la justificación de REQ-08, que está aprobada y dice algo falso?
+
+- **Planteada en:** Verify / revisión de la feature, R1-01 y R1-04
+- **Afecta a:** `requirements.md@2` REQ-08 (su justificación), `.env.example:22-24`
+- **Bloquea:** no el arreglo de la plantilla, que se hace igual. Sí la decisión de si los
+  requisitos se quedan diciendo algo que no es cierto.
+- **Contexto:** la plantilla dice que las **tres** `VITE_*` viven en
+  `dashboard/frontend/.env.production`. Ese fichero declara dos; `VITE_JARVIS_PROVEEDOR` no
+  está, y no puede estar con ese efecto, porque es un override de desarrollo
+  (`chat.ts:27-29`) y ese fichero solo lo lee `npm run build`. La frase falsa está en **dos
+  sitios**: la plantilla y la justificación de REQ-08 en `requirements.md@2`. La plantilla la
+  arregla una tarea de arreglo en Design. Los requisitos están **aprobados**, así que
+  cambiarlos es de Define y lo aprueba el usuario.
+- **Opciones:** (a) corregir los dos, para que requisito y plantilla digan lo mismo y cierto;
+  (b) corregir solo la plantilla y dejar el requisito como está, asumiendo que su
+  justificación miente.
+- **Recomendación (no vinculante):** (a). Es una frase, y dejar la justificación mintiendo
+  significa que el próximo que lea el requisito para repasar la plantilla la volverá a
+  escribir mal.
+- **Estado:** Open
+- **Respuesta:** —
+
 ---
 
 ## 2. Preguntas de Discover
