@@ -8,22 +8,20 @@ title: "Completar `.env.example`"
 roadmap-item: RM-01
 kind: change
 phase: build
-step: "Build arrancado. Diseño aprobado (H-03), línea base medida: 9 de 9 comprobaciones en verde, cero fallos conocidos"
+step: "T-01 integrada: la plantilla reorganizada en bloques 0 a 5, con las 31 variables vivas. Revisión APPROVE (1 ronda, 0 bloqueantes, 2 menores: uno arreglado, otro rechazado y escalado al usuario)"
 status: in-progress
 next: >
-  Implementar T-01 (la plantilla reorganizada, bloques 0 a 5, las 31 variables vivas) en la
-  rama `feature/001-env-example-completo`, que es donde se construyen las tareas: la
-  constitución (EP-001) dice que esta feature NO tiene espacio por tarea, ni rama ni worktree.
-  Luego revisarla de forma independiente, integrarla con un commit que nombre `F001/T-01` en
-  el cuerpo, y seguir con T-02 y T-03, que van en serie.
-
+  Implementar T-02 (el bloque 6: las 7 claves de las piezas sin mantener, con la marca de
+  «no hace falta rellenar nada de esto» y la de «estos procesos no cargan el `.env`») en la
+  rama `feature/001-env-example-completo`, revisarla de forma independiente e integrarla con
+  un commit que nombre `F001/T-02` en el cuerpo. Luego T-03. Las tres van en serie.
 waiting-for-human:
   - OQ-05  # ¿D-02 merece ser el ADR-0001 del proyecto? No bloquea; está en design.md@4 §10
 
 blocked-by: []
 
 tasks:
-  T-01: pending
+  T-01: integrated
   T-02: pending
   T-03: pending
 
@@ -49,4 +47,5 @@ history:
   - "2026-12-17 design/plan: plan.md@4 escrito sobre design.md@4, status checked. Comprobación de consistencia limpia, con una incidencia resuelta (el reparto de criterios de la @1 dejaba las 7 claves del bloque 6 sin criterio de REQ-02 ni REQ-05)"
   - "2026-12-17 design/aprobación: H-03 abierta y puesta al usuario a través de quien encargó la fase. La feature queda EN ESPERA de su respuesta; no se cierra Design sin ella. Sin commits, sin ramas y sin tocar código, .env.example ni ningún test_*.py"
   - "2026-12-17 build/preparación: el usuario aprueba el diseño («Apruebo, a Build») y contesta H-04 («Déjalo, ya es público», sobre el código de escucha.py). design.md pasa a approved. La rama feature/001-env-example-completo ya existe, sacada de main en 665e2fb, y es donde se construyen las tres tareas: EP-001 dice que esta feature no tiene espacio por tarea"
+  - "2026-12-17 build/T-01: implementada en su subagente y revisada en otro (reviews/task-T-01-r1.md): APPROVE, 0 bloqueantes y 2 menores. R1-01 (GOOGLE_SA_JSON no nombraba a respaldar_memoria.py, que revienta con KeyError) arreglado en modo fix-review. R1-02 (el comentario de Ollama nombra el modelo del portátil, contra NC-002) RECHAZADO para esta tarea por anterior a la feature y ya publicado, y escalado al usuario. Suite 8/8 tras integrar"
   - "2026-12-17 build/línea base: las 8 pruebas (7 test_*.py + test_vad.cjs) y el build del frontend pasan. CERO fallos conocidos, así que cualquier rojo posterior es de esta feature"
