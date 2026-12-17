@@ -1,0 +1,268 @@
+---
+artifact: decisions
+feature: F001
+---
+
+# Decisiones: Completar `.env.example`
+
+> Registro de todo lo que se preguntó, se contestó y se decidió sobre la feature. Es
+> append-only: se añaden entradas, nunca se reescriben. Apunta a los artefactos por ID y
+> versión, y nunca duplica su contenido.
+
+---
+
+## 1. Decisiones del usuario
+
+### H-01: ¿Aprueba el brief de la feature (`brief.md@1`)?
+
+- **Planteada en:** Define / aprobación del brief
+- **Afecta a:** `brief.md@1`
+- **Bloquea:** la aprobación de los requisitos y el paso a Design. Los requisitos ya están
+  escritos sobre `brief.md@1`, así que un cambio en el brief los deja obsoletos.
+- **Contexto:** el brief recoge el item RM-01 del roadmap y añade dos problemas que
+  aparecieron al medir el hueco: variables que se leen en procesos que **no cargan el
+  `.env`** (prometer que ponerlas ahí funciona sería un fallo silencioso nuevo) y dos
+  valores de ejemplo que ya no cuadran con los defaults del código. Detalle en `brief.md`
+  §1, y el alcance en §5.
+- **Opciones:** aprobar / aprobar con cambios / replantear
+- **Recomendación (no vinculante):** aprobar, respondiendo de paso las cuatro preguntas
+  abiertas (OQ-01 a OQ-04 del brief). Las cuatro llevan default propuesto, así que un
+  «adelante con lo recomendado» también vale.
+- **Estado:** Decided
+- **Respuesta:** «Adelante, apruebo los dos»
+- **Decidida el:** 2026-12-17
+- **Nota de la aprobación:** aprobó `brief.md@1`. El brief se subió después a `@2` para
+  registrar en sus campos las respuestas que él mismo dio a Q-01..Q-04 (secciones §7 y §8);
+  no cambia el problema, el alcance, el resultado deseado ni los criterios de éxito, así que
+  no requiere volver a aprobarse (`sdd-methodology`, gestión del cambio §9.2).
+
+### H-02: ¿Aprueba los requisitos de la feature (`requirements.md@1`)?
+
+- **Planteada en:** Define / aprobación de los requisitos
+- **Afecta a:** `requirements.md@1`, construido sobre `brief.md@1`
+- **Bloquea:** el paso a Design.
+- **Contexto:** ocho requisitos funcionales (REQ-01 a REQ-08) y cinco no funcionales
+  (NFR-01 a NFR-05). Los que codifican una decisión suya son **REQ-04** (separar las
+  variables de las piezas abandonadas, OQ-01), **REQ-06** (alinear los valores de ejemplo de
+  Intervals con el código, OQ-03) y **REQ-07** (dejar una comprobación ejecutable, OQ-02).
+- **Opciones:** aprobar / aprobar con cambios / replantear
+- **Recomendación (no vinculante):** aprobar. Si dice que no a la comprobación ejecutable
+  (OQ-02), REQ-07 y NFR-01/NFR-02 se retiran y el resto se queda igual.
+- **Estado:** Decided
+- **Respuesta:** «Adelante, apruebo los dos»
+- **Decidida el:** 2026-12-17
+- **Nota de la aprobación:** aprobó `requirements.md@1`. Los requisitos se subieron después a
+  `@2` para quitar los condicionales que sus propias respuestas resolvieron (el «depende de
+  OQ-01» de AC-01.2 y el «depende de OQ-02» de REQ-07) y para apuntar a `brief.md@2`.
+  **Ningún requisito, criterio de aceptación ni NFR cambia de contenido**: las cuatro
+  respuestas coincidieron con el default que ya estaba aplicado. No requiere volver a
+  aprobarse (§9.2).
+
+### H-03: ¿Aprueba el diseño de la feature (`design.md@4`)?
+
+- **Planteada en:** Design / aprobación del diseño
+- **Afecta a:** `design.md@4`, construido sobre `brief.md@2` y `requirements.md@2`
+- **Bloquea:** el paso a Build. `plan.md@4` ya está escrito y comprobado sobre este diseño, así
+  que un cambio de enfoque lo deja obsoleto.
+- **Contexto:** dos ficheros y nada más — `.env.example` reorganizado en seis bloques con las
+  38 variables y su «qué pasa si falta», y `test_entorno.py`, un script de ~35 líneas que
+  compara lo que lee el código con lo que declara la plantilla. Tres tareas en serie.
+  **Ninguna puerta de un solo sentido**: todo se revierte borrando dos ficheros. Lo que el
+  diseño decidió por su cuenta está en `design.md@4` §9.1 (D-01 a D-08) y en §3 de este
+  registro.
+- **Lo que conviene que mire antes de decir que sí:**
+  1. **El orden nuevo de la plantilla** (§3, C-01): se reordena por «lo que tienes que hacer
+     con cada variable» en vez de por servicio, para que lo mínimo para arrancar se lea de un
+     vistazo. Es el cambio más visible y el único cuestión de gusto.
+  2. **Que su `.env` NO se toca.** Pero la plantilla nueva declara 19 claves más, así que si
+     algún día la copia encima de su `.env`, ojo: **vaciar una clave no es lo mismo que
+     quitarla** (§5.4).
+  3. **OQ-05**, lo único abierto: si quiere que la decisión D-02 sea el **ADR-0001** del
+     proyecto. No bloquea nada y se puede contestar después.
+- **Opciones:** aprobar / aprobar con cambios / replantear el enfoque
+- **Recomendación (no vinculante):** aprobar. El diseño pasó **tres rondas** de revisión
+  independiente (10 → 5 → 0 hallazgos bloqueantes) y la última lo aprobó; los 17 hallazgos
+  eran ciertos y ninguno se rechazó.
+- **Estado:** Decided
+- **Respuesta:** «Apruebo, a Build»
+- **Decidida el:** 2026-12-17
+- **Nota de la aprobación:** aprobó `design.md@4` tal como estaba, sin pedir cambios, así que
+  `plan.md@4` sigue siendo válido (está construido sobre esa misma versión). El `status` del
+  diseño pasó a `approved` al recogerla. La respuesta llegó a través de quien orquesta las
+  fases, no directamente a este agente. **OQ-05 sigue abierta** y no bloqueó nada.
+
+### H-04: ¿`JARVIS_SESION` se deja vacía en la plantilla? (información, no decisión)
+
+- **Planteada en:** Design / §5.2 y D-08
+- **Afecta a:** `design.md@4` §5.2, `plan.md@4` T-02
+- **Bloquea:** nada. Va decidido y Build puede seguir.
+- **Contexto:** el valor por defecto de esa variable en el código es el **nombre de pila del
+  autor**, y el repositorio es público. El diseño deja la clave vacía y remite a `escucha.py`
+  en vez de reproducirlo: REQ-05 (Must, «ningún dato identificable») manda sobre NFR-05
+  (Should, «se lee sin abrir un `.py`»). Es de un bloque que nadie tiene que rellenar.
+- **Opciones:** dejarlo así / escribir el valor igualmente (ya es público desde hace meses)
+- **Recomendación (no vinculante):** dejarlo así.
+- **Estado:** Decided
+- **Respuesta:** «Déjalo, ya es público»
+- **Decidida el:** 2026-12-17
+- **Nota de alcance, importante porque la pregunta que contestó no era exactamente esta:** se
+  le preguntó por el **código** —si se tocaba el `os.environ.get("JARVIS_SESION", "hugo")` de
+  `escucha.py:60`— y contestó que no. De ahí salen las dos mitades: el código **no se toca**
+  (y además NFR-03 ya lo prohibía en esta feature), y la plantilla **no reproduce** ese valor,
+  que es lo que H-04 preguntaba y lo que ya recomendaba el diseño (D-08). O sea que
+  `JARVIS_SESION` va **vacía** en el bloque 6, con el comentario que remite a `escucha.py` y
+  que dice qué pasa con la cadena vacía. «Ya es público» explica por qué el código se queda,
+  no autoriza a copiarlo a un fichero nuevo: REQ-05 (Must) sigue mandando.
+
+---
+
+## 2. Preguntas de Discover
+
+### Ronda 1
+
+Las cuatro preguntas de esta ronda se plantearon **sin poder hablar con el usuario**: esta
+sesión de Define la ejecutó un subagente sin canal con él, así que se registran con su
+respuesta recomendada y el brief y los requisitos se escribieron **con esa recomendación
+aplicada**, marcada como pregunta abierta (brief §8). Las respuestas del usuario se rellenan
+cuando conteste.
+
+#### Q-01: ¿Las variables de las piezas abandonadas entran en la plantilla?
+
+- **Por qué importa:** son 7 de las 19 que faltan (`JARVIS_BACKEND`, `JARVIS_TTS`,
+  `JARVIS_SESION`, `JARVIS_STT`, `JARVIS_TTS_MODELO`, `JARVIS_TTS_SPEED`,
+  `JARVIS_TTS_TEMP`), del escuchador local y de los dos servidores de TTS que
+  `architecture.md` §5 da por restos de intentos anteriores. Cambia AC-01.2 (19 nombres o
+  12) y la forma de REQ-04.
+- **Recomendada:** sí, en una sección aparte que diga que no hace falta rellenar nada de ese
+  bloque. Razón: la plantilla es la lista de lo que el código lee, que es justo lo que una
+  comprobación puede verificar sola; una lista con excepciones a mano se desincroniza igual
+  que la de hoy.
+- **Respuesta:** «Documentar las variables de las piezas abandonadas: SÍ, con tu
+  recomendación — sección aparte cuyo encabezado diga que no hace falta rellenar nada de ese
+  bloque. Razón aceptada: una lista con excepciones a mano se desincroniza igual que la
+  plantilla de hoy, y lo que queremos es algo que una comprobación pueda verificar sola.»
+- **Contestada el:** 2026-12-17
+
+#### Q-02: ¿Se deja una comprobación ejecutable que impida que el hueco vuelva?
+
+- **Por qué importa:** es la diferencia entre arreglarlo una vez y que no se pueda volver a
+  abrir. El item lo apunta en Notes, no en Boundaries, y Boundaries dice «Not in: cambiar
+  código». Un `test_*.py` no es código de producto, pero es un fichero nuevo. Decide si
+  REQ-07 existe.
+- **Recomendada:** sí. Razón: el hueco se abrió **exactamente** por añadir variables sin
+  tocar la plantilla, y EP-003 pide comprobación ejecutable para lo que puede fallar sin dar
+  error. Son ~20 líneas y sin ella la feature caduca con la siguiente variable que se añada.
+- **Respuesta:** «Dejar la comprobación ejecutable: SÍ. El hueco se abrió exactamente por
+  añadir variables sin tocar la plantilla; sin esto la feature caduca con la siguiente
+  variable. REQ-07 se queda.»
+- **Contestada el:** 2026-12-17
+
+#### Q-03: ¿Se corrigen los valores de ejemplo que ya no cuadran con el código?
+
+- **Por qué importa:** la plantilla trae `INTERVALS_REINTENTOS=3` e `INTERVALS_ESPERA_S=8`;
+  el código usa `6` y `60`. Boundaries dice «Not in: cambiar valores por defecto», que se
+  refiere a los del código. Decide REQ-06.
+- **Recomendada:** alinear la plantilla con el código y decir en el comentario que ese es el
+  default. Razón: una plantilla que miente sobre el comportamiento por defecto es el mismo
+  fallo de fondo, en pequeño. **Si esos 3 y 8 son los valores que él quiere de verdad, lo
+  que hay que cambiar es el código, y eso es otro item.**
+- **Respuesta:** «Manda el código: corrijo la plantilla.» Y, ampliando: «`INTERVALS_REINTENTOS`
+  e `INTERVALS_ESPERA_S`: manda el CÓDIGO. La plantilla pasa a `6` y `60`. No se toca el
+  código, no sale item nuevo. Entra en el alcance de esta feature.»
+- **Contestada el:** 2026-12-17
+- **Efecto:** cierra la rama alternativa que AC-06.1 dejaba abierta («coinciden, **o** el
+  comentario dice cuál es el default y por qué el ejemplo es otro»). El criterio se cumple
+  ahora por la primera vía: los valores de la plantilla pasan a `6` y `60`. **No se reescribe
+  AC-06.1**: el texto aprobado ya permitía esta salida, y tocarlo sería cambiar un criterio
+  de aceptación después de aprobado.
+
+#### Q-04: ¿`respaldar_memoria.py` y su `JARVIS_BUCKET` siguen en uso?
+
+- **Por qué importa:** decide si `JARVIS_BUCKET` va en la sección de variables vivas o en la
+  de piezas sin mantener (REQ-04). Es la única de las 19 cuyo estado no se puede deducir de
+  `architecture.md`.
+- **Recomendada:** viva, opcional. Razón: respalda `jarvis.db`, que no va por git y es el
+  único sitio donde están las conversaciones; sin la variable no respalda nada y no avisa.
+- **Respuesta:** «`respaldar_memoria.py` SIGUE EN USO — resuelta con datos, no con una
+  asunción. Lo comprobé yo contra la VM: está en el crontab (`30 3 * * *`) y su log se
+  escribió hoy a las 03:30. Así que `JARVIS_BUCKET` va con las **vivas**, no con las
+  abandonadas.»
+- **Contestada el:** 2026-12-17
+- **Efecto:** ASM-04 del brief deja de ser una asunción. Pasa a `Confirmed` **citando la
+  medición**: entrada de crontab `30 3 * * *` en la VM y log escrito el 2026-12-17 a las
+  03:30. `JARVIS_BUCKET` va en la sección de variables vivas de la plantilla (REQ-04), no en
+  la de piezas sin mantener. Es la aplicación de PR-006: se midió en vez de suponerlo.
+
+---
+
+## 3. Decidido sobre la marcha
+
+| Fecha | Decisión | Por qué | Refs |
+|---|---|---|---|
+| 2026-12-17 | La feature es `F001`, carpeta `specs/001-env-example-completo/`. | Es la primera del proyecto; no hay ninguna carpeta en `specs/` ni ninguna rama `feature/*`, así que el 001 está libre. | `state.yaml` |
+| 2026-12-17 | **No se creó el espacio de trabajo** (`feature/001-env-example-completo`, EP-001) ni se guardó ninguna versión en los checkpoints. | La sesión que encargó esta fase lo prohibió explícitamente: Define solo escribe especificación, sin ramas ni commits. Es una desviación consciente de los checkpoints de la metodología (`sdd-methodology`, artefactos §7.2). **Build tiene que crear la rama antes de tocar nada**, y los ficheros de `specs/001-*` están hoy sin commitear en `main`. | EP-001, `state.yaml` |
+| 2026-12-17 | La lista de las 38 variables salió de buscar `os.getenv` / `os.environ` en los 17 ficheros `.py` trackeados que leen entorno. **No se abrió ningún `.env` ni ningún `health-boost-*.json`.** | El repositorio es público y esos ficheros tienen claves reales. Lo que la feature necesita es qué variables lee el código, no sus valores. | `brief.md@1` §1 y CON-01 |
+| 2026-12-17 | Las tres `VITE_*` del frontend **no** se declaran como claves de `.env.example`, solo se nombran en un comentario. | Vite no lee ese fichero; declararlas prometería un efecto que no ocurre, que es el mismo fallo que la feature arregla. Y ya tienen su sitio trackeado en `dashboard/frontend/.env.production`. | `REQ-08` |
+| 2026-12-17 | Las 7 variables de procesos que no llaman a `load_dotenv` se marcan en vez de dejarse implícitas. | Solo 5 de los 17 ficheros cargan el `.env`. Declarar las demás sin avisar introduciría un fallo silencioso nuevo mientras se arregla el viejo (PR-001). | `REQ-03` |
+| 2026-12-17 | Las cualidades de seguridad y privacidad se expresan como requisito funcional (REQ-05), no como NFR. | Aquí son comportamiento observable del fichero («qué dice la plantilla»), no una propiedad medible del sistema. | `requirements.md@1` §3 |
+| 2026-12-17 | No se tocó el roadmap. | Las dos ideas que salieron del alcance (borrar el código muerto; hacer que los procesos sin `load_dotenv` lo carguen) son candidatas del inbox, pero cambiar el roadmap sin el espacio de trabajo de la feature lo metería directo en `main`. Quedan apuntadas aquí y en `brief.md` §5.2 hasta que haya rama. | `brief.md@1` §5.2 |
+| 2026-12-17 | Al cerrar Define, `brief.md` pasa a `@2` y `requirements.md` a `@2`, los dos con `status: approved`. | Lo aprobado fue `@1`. El `@2` solo registra en los campos de los artefactos las respuestas que él dio a Q-01..Q-04 y quita los condicionales que esas respuestas resolvieron. Ninguna respuesta se apartó del default ya aplicado, así que ni el alcance ni ningún criterio de aceptación cambian de contenido: es un arreglo dentro de lo aprobado (§9.2) y no vuelve a aprobación. | `brief.md@2`, `requirements.md@2`, H-01, H-02 |
+| 2026-12-17 | AC-06.1 se deja **tal cual se aprobó**, aunque Q-03 haya cerrado una de sus dos salidas. | El texto aprobado ya contemplaba «los valores coinciden» como forma válida de cumplirlo, que es justo la que eligió. Reescribirlo para quitar la otra rama sería cambiar un criterio de aceptación después de aprobado, y obligaría a volver a aprobarlo para no ganar nada. | `REQ-06`, Q-03 |
+| 2026-12-17 | ASM-04 pasa de `Unverified` a `Confirmed` por medición, no por acuerdo. | Él comprobó el crontab de la VM (`30 3 * * *`) y el log del 2026-12-17 a las 03:30. PR-006: medir antes que adivinar. Una asunción confirmada con evidencia deja de ser un riesgo que Design tenga que cargar. | `brief.md@2` ASM-04, Q-04 |
+| 2026-12-17 | **D-01** Los nombres se extraen con una expresión regular sobre literales, no con `ast`. | Medido: hoy no hay ni una aparición de `os.getenv`/`os.environ` dentro de un comentario o docstring en los `.py` trackeados, así que la ventaja de `ast` es hipotética y cuesta el triple de líneas (PR-008). Y cuando la regex se equivoca, se equivoca hacia el ROJO: un rojo falso es un error que se ve, un verde falso es el «número equivocado» que PR-001 prohíbe. | `design.md@1` §9.1 |
+| 2026-12-17 | **D-02** La comprobación mira los ficheros que lista `git ls-files '*.py'`. **Resuelve ASM-05.** | Dos medidas y un principio. (1) `venv/` tiene **4.852** ficheros `.py`: barrer el árbol sería ruido puro, y la salida —una lista de exclusiones a mano— es el mecanismo que se desincroniza. (2) La base que ASM-05 traía escrita es FALSA: `scratchpad/` **no** está en `.gitignore`, así que incluir lo no trackeado reabriría el rojo falso de RISK-03. (3) La base buena: el fallo que la feature previene es que dos máquinas se comporten distinto, y el único canal entre ellas es git — lo que git no lleva no puede causarlo. La frontera del problema ES git. | `design.md@1` §9.1 y §10, ASM-05, RISK-03 |
+| 2026-12-17 | **D-03** La plantilla se reordena por **lo que el lector tiene que hacer** (6 bloques), no por servicio. | El orden de hoy no contesta a AC-04.2: las cuatro obligatorias están repartidas en dos bloques con opcionales en medio. La alternativa —dejar el orden por servicio y poner una lista de «lo mínimo» en la cabecera— sería una segunda copia de lo mismo en el mismo fichero, que es el defecto que `CLAUDE.md` tiene hoy con su propia lista corta de variables. Los tres bloques que ya explican bien su porqué (Groq, Ollama, `JARVIS_USUARIO`) se MUEVEN, no se reescriben (AC-02.4). | `design.md@1` §9.1, C-01 |
+| 2026-12-17 | **D-04** No se escribe ningún ADR en esta feature. | La candidata era D-02, que sienta precedente (`constitution.md` §5.1.5). No se escribe porque `docs/adr/` no existe y abrirlo con «qué lista de ficheros lee un script de pruebas» pone un listón muy bajo al primer ADR del proyecto; porque la decisión se revierte cambiando una línea; y porque ya está escrita con su medición en `design.md` §9.1 y aquí, que es donde se va a volver a buscar (PR-009). **Queda como OQ-05 por si el usuario prefiere lo contrario**: escribirlo no cambia ni una línea del diseño. | `design.md@1` §9.1 D-04, OQ-05 |
+| 2026-12-17 | **D-05** El script se llama `test_entorno.py` y va en la raíz. | EP-003 pide `test_*.py` en la raíz, y los siete que ya hay llevan nombre español (`test_cafeina`, `test_meteo`…). `test_env_example.py` quedaría medio en inglés (NFR-04). | `design.md@1` C-02 |
+| 2026-12-17 | **D-06** La plantilla se escribe en DOS tareas (T-01 las 31 vivas, T-02 las 7 del bloque 6) en vez de una. | RISK-01: 38 claves en un solo diff es donde se escapa un valor real. Dos tareas = dos revisiones clave por clave. No es por tamaño, es por dónde se mira. | `design.md@1` §11, RISK-01 |
+| 2026-12-17 | **D-07** T-03 (la comprobación) va DETRÁS de la plantilla, no delante. | Integrada antes, entraría roja en la suite y Build tendría que deshacer la integración. Que habría fallado con la plantilla de antes (AC-07.3) se demuestra dentro de T-03 contra la plantilla sacada del histórico de git. | `design.md@1` §11 |
+| 2026-12-17 | **D-08** El default de `JARVIS_SESION` **no** se reproduce en la plantilla: se deja vacía y se remite a `escucha.py`. | Su default en el código es el nombre de pila del autor. REQ-05 (Must, «ningún dato identificable») manda sobre NFR-05 (Should, «se lee sin abrir un `.py`»), y es la convención de `CLAUDE.md`. Es de un bloque que nadie tiene que rellenar, así que no cuesta nada. | `design.md@1` §5.2, REQ-05 |
+| 2026-12-17 | **ASM-01 pasa a Confirmed por medición**, no por acuerdo. | Se buscó en los `.py` trackeados cualquier `os.getenv`/`os.environ` cuyo argumento no fuera un literal en mayúsculas: **cero resultados**. Las 45 lecturas usan nombre literal. Era la asunción con más consecuencia de la feature (un verde falso silencioso); confirmada, Design ya no la carga. | `design.md@1` §1.3 y §10, ASM-01 |
+| 2026-12-17 | **ASM-06 nueva**: una clave vacía se comporta igual que una clave ausente. | Hacía falta para poder prometer en IF-01 que copiar la plantilla completa no cambia el comportamiento de un `.env` al que se le añaden claves vacías. Comprobado sobre las 45 lecturas: ninguna variable da un significado propio al valor vacío. | `design.md@1` §10, IF-01 |
+| 2026-12-17 | El matiz de `entreno_pipeline.py` se escribe como **precisión**, no como advertencia de exportación. | Es un punto de entrada documentado (`architecture.md` §10.3) y no llama a `load_dotenv`, así que la letra de REQ-03 le apuntaría; pero AC-03.3 prohíbe expresamente la advertencia en las variables del pipeline, y el pipeline real se arranca con `status_pipeline.py`, que sí lo carga. La plantilla lo dice en una línea sin llamarlo advertencia: cumple los dos. | `design.md@1` §5.3, REQ-03, AC-03.3 |
+| 2026-12-17 | **Corrige la fila de arriba sobre ASM-06** (append-only: la anterior no se toca). ASM-06 es **FALSA** y pasa a `Rejected`. | La ronda 1 de la revisión del diseño (R1-02) lo midió: el default de `os.getenv` solo entra cuando la variable **no existe**, así que con `X=` vacía devuelve `""`. Solo en **14** de las 38 da igual vaciar que quitar; en las otras 24 no, y nueve revientan al importar el módulo. La ronda 2 (R2-01) corrigió además la FORMA de la regla: se enumera la lista cerrada de las 14 que sí se pueden vaciar, no la de las malas, porque una lista de malas deja sin obligación lo que se olvide — y se habían olvidado once. | `design.md@3` §5.4 y ASM-06, `reviews/design-1.md` R1-02, `reviews/design-2.md` R2-01 |
+| 2026-12-17 | Las dos rondas de revisión del diseño y lo que cambiaron. | Ronda 1: 4 bloqueantes y 6 menores, los diez ciertos, ninguno rechazado. Ronda 2: 1 bloqueante y 4 menores, convergiendo. Lo que de verdad salvaron: que la plantilla nueva habría podido publicar `ELEVENLABS_STABILITY=` vacía y dejar sin arrancar el servicio de voz de quien la copiara; que `test_entorno.py` habría nacido en rojo escaneándose a sí mismo; que `KEEP_TXT` habría estrenado un default que no existe; y que las 7 claves del bloque 6 se quedaban sin criterio de REQ-02 ni de REQ-05. | `reviews/design-1.md`, `reviews/design-1-answers.md`, `reviews/design-2.md`, `reviews/design-2-answers.md` |
+| 2026-12-17 | **Precisa la fila de arriba** (append-only): de las nueve que revientan con la clave vacía, **ocho** lo hacen al importar el módulo; `JARVIS_PROVEEDOR` no. | La ronda 3 de la revisión (R3-01) lo midió: `proveedor.py:343` está dentro de `obtener()` y `main.py:75` dentro del manejador de arranque, que solo compara. Con la clave vacía el backend **arranca**, se salta el precalentado del modelo **sin decir nada** y el `ValueError` sale en el primer mensaje. Importa porque el comentario de la plantilla tiene que decir lo que pasa de verdad, no algo parecido. | `design.md@4` §5.4 e IF-01, `reviews/design-3.md` R3-01 |
+| 2026-12-17 | **Línea base de Build: cero fallos conocidos.** Las 8 pruebas del proyecto (`test_cafeina`, `test_entreno`, `test_formularios`, `test_memoria`, `test_meteo`, `test_panorama`, `test_vocabulario` y `test_vad.cjs`) y el build del frontend pasan antes de tocar nada. | Es lo que permite juzgar cada tarea solo por lo que ella cambia: sin fallos previos, cualquier rojo que aparezca es de esta feature y la integración se deshace. | `state.yaml` `known-failures`, `stack.yaml` `commands.test` |
+| 2026-12-17 | **Las tres tareas se construyen en la rama de la feature, sin espacio propio por tarea.** | No es una desviación: es lo que dice EP-001 desde que el usuario lo decidió el 2026-12-17 («una rama por feature, nada más»; ni rama ni worktree por tarea). La trazabilidad de la tarea la da el `F001/T-0n` en el cuerpo del commit, no una rama. Consecuencia práctica: las tareas van en serie de verdad, porque comparten directorio de trabajo — y el plan ya las tenía en serie. | EP-001, `plan.md@4` §2 |
+| 2026-12-17 | El primer commit de la rama lleva los ficheros de `specs/001-env-example-completo/`, que venían sin commitear de Define y Design. | Lo pidió el usuario a través de quien orquesta las fases. Define y Design tenían prohibido commitear, así que la especificación entera (brief, requisitos, diseño, plan, revisiones y los dos registros) entra de una vez al abrirse Build, antes de tocar ningún fichero del producto. | EP-001, `state.yaml` |
+| 2026-12-17 | Los ficheros de `specs/` se commitean **sin tocarlos**, aunque cinco líneas suyas citen el nombre de pila del autor. | Se comprobó antes de commitear, porque el repositorio es público (NC-002). Cuatro de las cinco son **citas literales de `escucha.py:60`**, que ya está publicado desde el 2026-11-19 y que el usuario acaba de decidir que se queda («Déjalo, ya es público», H-04); la quinta (`requirements.md` §4) le nombra como autor, que es lo que `CLAUDE.md` permite expresamente en documentación interna. Commitear esto **no publica nada nuevo** —el repositorio cuelga de su cuenta y los commits llevan su nombre—, y editar un artefacto aprobado no le toca a Build. Cero valores reales de ninguna clave: la búsqueda de patrones de credencial sale vacía. | NC-002, H-04, D-08, `CLAUDE.md` §Convenciones |
+
+---
+
+## 4. Impacto en la documentación
+
+| Fecha | Documento | Qué cambia | Refs |
+|---|---|---|---|
+| 2026-12-17 | `.sdd/constitution.md` §5.2 | Se puede **cerrar la excepción viva** de PR-001 aplicada a `ELEVENLABS_*` y `KEEP_DOC_ID`: era exactamente este hueco. | SC-04, REQ-01 |
+| 2026-12-17 | `.sdd/architecture.md` §8 | Se cierra el gap «`.env.example` no documenta `ELEVENLABS_*`, `KEEP_DOC_ID` ni las variables del escuchador y del servicio de voz». | SC-04, REQ-01 |
+| 2026-12-17 | `.sdd/architecture.md` §8 (gap nuevo, si no se arregla aquí) | Queda escrito que `escucha.py`, `servidor.py` y `servidor_xtts.py` leen variables de entorno que **no salen del `.env`**, y que eso solo está documentado, no resuelto. | REQ-03, `brief.md@1` §5.2 |
+| 2026-12-17 | `.sdd/roadmap.md` | Cerrar RM-01. Añadir al inbox: borrar el código muerto del escuchador y los dos TTS viejos; y que los procesos que leen entorno carguen el `.env` (o que `run.sh` lo exporte), que es el arreglo activo de lo que REQ-03 solo documenta. | `brief.md@1` §5.2 |
+| 2026-12-17 | `.sdd/stack.yaml` | Si se añade el script de la comprobación (REQ-07), entra en la lista de comandos de verificación del proyecto. | REQ-07 |
+| 2026-12-17 | `CLAUDE.md`, sección «Dos equipos de desarrollo» | Hoy nombra `JARVIS_USUARIO` y `KEEP_DOC_ID` como «las variables nuevas que se olvidan». Conviene que remita a la plantilla en vez de mantener su propia lista corta, que es otra copia que se desincroniza. | REQ-01 |
+| 2026-12-17 | `README.md` | Solo si se cuenta con cifra (EP-009): «19 de 38 variables sin documentar» es una cifra medida, pero completar una plantilla no es «algo grande». **Recomendación: no tocarlo.** | EP-009 |
+| 2026-12-17 | `.sdd/stack.yaml`, `commands.test` | Añadir `test_entorno` al bucle `for t in …`. **Se escribe en Document, no en Design**: es documentación de proyecto, no una tecnología nueva, y RM-02 (el lanzador de la suite) va a tocar esa misma lista. | `design.md@1` §6, REQ-07 |
+| 2026-12-17 | `.sdd/architecture.md` §9.2 | Además de cerrar el hueco de `.env.example`, **corregir la base de ASM-05**: `scratchpad/` NO está en `.gitignore`. No es un hueco de arquitectura, pero sí un dato que se dio por cierto y no lo era. | `design.md@1` §9.1 D-02 |
+| 2026-12-17 | `.sdd/architecture.md` §10.3 (puntos de entrada) | Conviene que la tabla diga cuáles de esos puntos de entrada cargan el `.env` y cuáles no. Es el dato que esta feature tuvo que medir y que no estaba en ninguna parte. | `design.md@1` §5.3 |
+
+---
+
+## 5. Guía de mantenimiento
+
+Este documento es append-only.
+
+- Las entradas se añaden al final de su sección. Nunca se reescribe ni se borra una anterior.
+- El único cambio permitido en una entrada existente es rellenar sus campos de respuesta una
+  vez, cuando el usuario contesta.
+- Para corregir una entrada, se añade otra que diga cuál corrige y por qué.
+- Las respuestas del usuario se registran **literales**. Un resumen nunca se registra como
+  su respuesta.
+- Cada entrada va fechada y nombra los IDs y versiones que afecta.
+
+### Fuente de verdad
+
+- Este documento es el registro canónico de lo que se preguntó, se contestó y se decidió.
+- `state.yaml` dice dónde está la feature y apunta a las entradas abiertas de aquí; no las
+  repite.
+- Una aprobación se registra aquí y se refleja en el `status` del artefacto aprobado. Si los
+  dos discrepan, manda este documento y se arregla el artefacto.
