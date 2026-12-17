@@ -7,15 +7,19 @@ feature: F001
 title: "Completar `.env.example`"
 roadmap-item: RM-01
 kind: change
-phase: build
-step: "T-02 integrada: el bloque 6, las 7 claves de las piezas sin mantener. La plantilla declara ya las 38. Revisión APPROVE (1 ronda, 0 bloqueantes, 2 menores, los dos arreglados)"
-status: in-progress
+phase: verify
+step: "Las tres tareas integradas. Suite completa en verde (8 test_*.py + test_vad.cjs + el build del frontend), test_entorno.py dentro y en verde"
+status: ready
 next: >
-  Implementar T-03 (`test_entorno.py` en la raíz, su cabecera, y la demostración de que
-  habría fallado con la plantilla anterior) en la rama `feature/001-env-example-completo`,
-  revisarla e integrarla con un commit que nombre `F001/T-03` en el cuerpo. Es la última
-  tarea; al integrarla, Build cierra y la feature pasa a Verify.
-  La plantilla anterior, la de 19 claves, está en `git show 665e2fb:.env.example`.
+  Arrancar Verify (`sdd-verify`): correr todas las comprobaciones del proyecto contra la
+  rama, enseñar qué prueba cada criterio de aceptación, verificar las cinco cualidades y
+  dejarlo todo en `evidence/`; después, una revisión independiente de la feature entera.
+  En `evidence/` ya está la demostración de AC-07.3.
+  TRES COSAS PENDIENTES DEL USUARIO, ninguna bloquea Verify: (1) OQ-05, si D-02 merece ser
+  el ADR-0001; (2) R1-02 de T-01, si se generaliza el comentario que nombra el modelo de su
+  portátil, que infringe NC-002 desde antes de esta feature; (3) el comentario caducado de
+  `escucha.py:57-59`, candidato de roadmap que NFR-03 prohibió arreglar aquí.
+  Y la rama NO está pusheada: eso lo decide él.
 waiting-for-human:
   - OQ-05  # ¿D-02 merece ser el ADR-0001 del proyecto? No bloquea; está en design.md@4 §10
 
@@ -24,7 +28,7 @@ blocked-by: []
 tasks:
   T-01: integrated
   T-02: integrated
-  T-03: pending
+  T-03: integrated
 
 known-failures: []
 
@@ -48,6 +52,8 @@ history:
   - "2026-12-17 design/plan: plan.md@4 escrito sobre design.md@4, status checked. Comprobación de consistencia limpia, con una incidencia resuelta (el reparto de criterios de la @1 dejaba las 7 claves del bloque 6 sin criterio de REQ-02 ni REQ-05)"
   - "2026-12-17 design/aprobación: H-03 abierta y puesta al usuario a través de quien encargó la fase. La feature queda EN ESPERA de su respuesta; no se cierra Design sin ella. Sin commits, sin ramas y sin tocar código, .env.example ni ningún test_*.py"
   - "2026-12-17 build/preparación: el usuario aprueba el diseño («Apruebo, a Build») y contesta H-04 («Déjalo, ya es público», sobre el código de escucha.py). design.md pasa a approved. La rama feature/001-env-example-completo ya existe, sacada de main en 665e2fb, y es donde se construyen las tres tareas: EP-001 dice que esta feature no tiene espacio por tarea"
+  - "2026-12-17 build/T-03: implementada y revisada en subagentes distintos (reviews/task-T-03-r1.md): APPROVE, 0 bloqueantes y 3 menores, los tres arreglados. La revisión EJECUTÓ el script en vez de leerlo y cerró los dos verdes falsos que el diseño temía: el anclaje de rutas (desde dashboard/ sigue mirando los 32 ficheros de la raíz, no los 22 que git ls-files devuelve ahí) y check=True (fuera de un repositorio, salida 1, nunca OK). R1-01 era el diseño incumplido: capture_output se tragaba el fatal: not a git repository"
+  - "2026-12-17 build/cierre: las tres tareas integradas y Build cerrado. Suite 9 de 9 más el build del frontend. REQ-07 demostrado en los dos sentidos: con la plantilla ANTERIOR habrían faltado las 19 (KEEP_DOC_ID y las seis ELEVENLABS_* entre ellas, que son justo la excepción viva de constitution.md §5.2), y añadiendo una lectura sin documentar el script falla nombrándola. Sin push: lo decide el usuario"
   - "2026-12-17 build/T-02: implementada y revisada en subagentes distintos (reviews/task-T-02-r1.md): APPROVE, 0 bloqueantes y 2 menores, los dos ciertos y los dos arreglados. R1-01: la leyenda del bloque 0 prometía sin excepción algo que JARVIS_SESION no cumple. R1-02: la plantilla repetía una afirmación CADUCADA de escucha.py:57-59, que remite a SESION_FIJA de chat.ts, constante que ya no existe (hoy la sesión lleva la fecha pegada, chat.ts:78-85). La causa de raíz, el comentario de escucha.py, NO se arregla aquí: NFR-03 lo prohíbe y queda escalada. Suite 8/8"
   - "2026-12-17 build/T-01: implementada en su subagente y revisada en otro (reviews/task-T-01-r1.md): APPROVE, 0 bloqueantes y 2 menores. R1-01 (GOOGLE_SA_JSON no nombraba a respaldar_memoria.py, que revienta con KeyError) arreglado en modo fix-review. R1-02 (el comentario de Ollama nombra el modelo del portátil, contra NC-002) RECHAZADO para esta tarea por anterior a la feature y ya publicado, y escalado al usuario. Suite 8/8 tras integrar"
   - "2026-12-17 build/línea base: las 8 pruebas (7 test_*.py + test_vad.cjs) y el build del frontend pasan. CERO fallos conocidos, así que cualquier rojo posterior es de esta feature"
