@@ -415,7 +415,7 @@ commands:
     - "cd dashboard/frontend && npm install"
   test:
     # No hay lanzador único: es un hueco conocido (ver constitution.md §4).
-    - "for t in test_cafeina test_entreno test_formularios test_memoria test_meteo test_panorama test_vocabulario; do ./venv/bin/python $t.py || break; done"
+    - "for t in test_cafeina test_entorno test_entreno test_formularios test_memoria test_meteo test_panorama test_vocabulario; do ./venv/bin/python $t.py || break; done"
     - "node test_vad.cjs"
   check:
     # `tsc -b` dentro del build es la única comprobación estática que hay.
