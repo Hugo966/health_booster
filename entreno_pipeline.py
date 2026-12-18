@@ -41,6 +41,13 @@ PLAN_TAB_RULES = [
     # escribe en su keep. No choca con la regla de arriba: ahí, tras "build" solo puede
     # venir la "s" de la semana, y aquí viene la "II".
     (re.compile(r'^\s*build\s*(?:ii|2)\s*[\s\-_]*s\s*0*(\d+)\s*$', re.I), 2, 3, "Build II"),
+    # Volumen I (desde 2026-12): cuarta etapa de PLANI 2, el BLOQUE 4. Se llama así porque
+    # está enfocada a meter volumen. Venía enrutándose sola desde el 2026-12-18 —la deducción
+    # acertó el bloque—, pero el nombre no se adivina: sin esta línea el parte de estado le
+    # dice "bloque 4" a alguien que la llama Volumen I.
+    # La "I" no puede tragarse un futuro "Volumen II": el `(?!i)` lo impide. Y no choca con
+    # la primera regla de la tabla (la etapa "Volumen" de PLANI 1), que es `semana N` a secas.
+    (re.compile(r'^\s*volumen\s*i(?!i)\s*[\s\-_]*s\s*0*(\d+)\s*$', re.I), 2, 4, "Volumen I"),
     # Formato "P2B2S3": el que el usuario quiere usar cuando migre el plan del entrenador a
     # una hoja suya. Aún no existe ninguna pestaña así; se enruta ya para que ese día
     # no haya que tocar nada, y porque lleva el plan y el bloque dentro del nombre.

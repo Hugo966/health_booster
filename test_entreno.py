@@ -31,6 +31,12 @@ def una(token, ejercicio='Plancha lateral', ejercicios=None):
 assert ep.route_tab('Build II S2') == (2, 3, '2')      # BLOQUE 3 en el keep del usuario
 assert ep.route_tab('Build S2') == (2, 2, '2')         # y la etapa anterior sigue en su sitio
 assert ep.nombre_etapa(2, 3) == 'Build II'
+assert ep.route_tab('Volumen I S3') == (2, 4, '3')      # BLOQUE 4, la etapa de 2026-12
+assert ep.nombre_etapa(2, 4) == 'Volumen I'
+# Un futuro "Volumen II" NO puede caer en la regla de "Volumen I": si lo hiciera, sus ocho
+# semanas se mezclarían con las de la etapa anterior bajo el mismo bloque. Sin regla se
+# deduce sola (bloque siguiente), que es lo correcto.
+assert ep.route_tab('Volumen II S1') is None
 assert ep.route_tab('Nutrición') is None
 
 # --- una etapa nueva del entrenador se enruta SOLA ------------------------------
