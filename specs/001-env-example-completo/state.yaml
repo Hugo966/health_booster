@@ -7,50 +7,32 @@ feature: F001
 title: "Completar `.env.example`"
 roadmap-item: RM-01
 kind: change
-phase: design
-step: "Verify ejecución 3 CERRADA con fallo. La comprobación completa pasó entera sobre d568e67 (8 test_*.py + test_vad.cjs + el build del frontend: 10 de 10), los 24 criterios demostrados y las 5 cualidades verificadas, y el barrido de las 38 variables se rehízo DESDE CERO contra todos los usos de cada nombre (evidence/run-3.md §2.3): 36 ciertas y 2 que no cuadran. Esta vez los dos defectos de la plantilla los encontró VERIFY, no la revisión, y la revisión no halló ninguno más de esa familia. Pero reviews/feature-3.md dio changes-required con 2 bloqueantes y 4 menores, los seis aceptados como ciertos y ninguno rechazado (reviews/feature-3-answers.md), y declara la CONVERGENCIA ROTA: tercera ronda seguida con un bloqueante de la misma clase"
-status: blocked
+phase: verify
+step: "Verify ejecución 4 CERRADA con fallo, y es la ÚLTIMA por decisión del dueño (H-09). La comprobación completa pasó entera sobre 6e5b807 (8 test_*.py + test_vad.cjs + el build del frontend: 10 de 10), los 24 criterios demostrados con prueba y ninguno falla a la letra, y las 5 cualidades verificadas. El barrido de las 38 se rehízo desde cero contra todos los usos de cada nombre (evidence/run-4.md §2.3): 35 ciertas y 3 que no cuadran. La revisión independiente (reviews/feature-4.md) dio changes-required con 4 bloqueantes y 4 menores, los OCHO aceptados y ninguno rechazado (reviews/feature-4-answers.md). Lo decisivo: R4-01 destapó que el barrido —que es el criterio de parada que H-09 fijó— CERTIFICÓ COMO CIERTA una frase falsa, y además una introducida por el arreglo de la ronda anterior. Cuarta ronda seguida con un bloqueante de la misma clase"
+status: waiting-human
 next: >
-  Volver a Design (`sdd-design`, tareas de arreglo tras Verify) y sacar las tareas de los CINCO
-  fallos de `evidence/run-3.md` §4. Tres los encontró Verify y dos la revisión:
-  (1) BLOQUEANTE — `.env.example:196-197` dice que las muletillas son ficheros «pregrabados» y
-  que «si ahí no hay ficheros, no suena ninguna muletilla y no se avisa». Falso por los dos
-  lados: `servidor_voz.py:257-274` crea la carpeta y GENERA las que falten en cada arranque
-  (`:283-285`), lo dice por log (`:263`, `:271`, `:273`) y publica cuántas hay en `/salud`
-  (`:291`). Es una frase de la plantilla; arrastra la fila de esa variable en `design.md@5` §5.2;
-  (2) menor — `.env.example:194` presenta `ELEVENLABS_SPEED` como «velocidad del habla», y
-  `servidor_voz.py:103` solo manda `speed` si el modelo NO es v3; la plantilla declara
-  `ELEVENLABS_MODELO=eleven_v3`, así que con lo que ella misma entrega no toca la voz de Jarvis,
-  solo las muletillas. Misma fila de §5.2;
-  (3) BLOQUEANTE, en el registro — `design.md@5:296` y `plan.md@4:95-96` siguen afirmando que
-  con `ollama` la clave de Anthropic no hace falta, el hecho que `requirements.md@4` marca
-  REFUTADO. §5.2 es, por su encabezado, la tabla de la que Build copia «sin volver a deducir»:
-  una tarea de arreglo que arranque de ahí reintroduce el bloqueante de la ejecución 2. Arrastra
-  también la fila de `ELEVENLABS_API_KEY` (`:303`, sin el respaldo XTTS) y los `upstream`
-  atrasados de los dos documentos;
-  (4) menor, de la revisión (R3-04) — `requirements.md@4:324-326` conserva la frase «el único
-  sitio donde no surte efecto» que H-07 ya corrigió en la plantilla. Toca un documento APROBADO,
-  así que necesita el visto bueno del dueño, como H-05 y H-06;
-  (5) menor, en el registro (R3-06) — ya apuntado en `decisions.md` §4: `rapido.py:18` y `:182`
-  siguen mandando ejecutar `scratchpad/elegir_modelo.py`, que no existe. NO se arregla en esta
-  feature (NFR-03); va al inbox del roadmap.
-  Construidas en Build, se vuelve a Verify como ejecución 4, con la revisión de la feature otra
-  vez (una ronda por ejecución).
-  UNA PREGUNTA NUEVA PARA EL USUARIO: H-09 (la convergencia rota, con los dos hechos que la
-  matizan y la recomendación de que la tarea de arreglo barra las 38 por lo que el código HACE
-  con cada una, no por su default, y de que ese barrido sea el criterio de parada).
+  NO se vuelve a Design por iniciativa propia: el dueño fijó esta ejecución como la última y
+  dijo que lo que quedara sin arreglar va al ROADMAP, no reabre F001. Lo que hace falta de él
+  es la decisión de cierre, con los SIETE fallos de `evidence/run-4.md` §4 delante. De ellos,
+  **dos se arreglan con dos frases en `.env.example`** y sin tocar ningún `.py` ni `.ts`
+  (Fallos 2 y 6); **tres están en el registro** y no los ve quien usa la plantilla (Fallos 1,
+  4 y 7); uno es menor y va del lado prudente (Fallo 3); y uno está fuera de alcance por
+  NFR-03 (Fallo 5). **El Fallo 7 toca el brief, que es un artefacto APROBADO**: corregirlo
+  necesita su visto bueno, como H-05 y H-06.
   SIGUEN ABIERTAS Y NO BLOQUEAN: OQ-05 (si D-02 merece ser el ADR-0001).
   Y la rama SIGUE SIN PUSHEAR: eso lo decide él.
 waiting-for-human:
-  - OQ-05  # ¿D-02 merece ser el ADR-0001 del proyecto? No bloquea; está en design.md@5 §10
-  - H-09   # La convergencia rota: qué barrido se hace y cuál es el criterio de parada
+  - OQ-05  # ¿D-02 merece ser el ADR-0001 del proyecto? No bloquea; está en design.md §10
+  - H-09   # El criterio de parada del barrido se ejecutó y aun así falló (R4-01): la decisión de cierre se toma con ese dato
 
 blocked-by:
-  - "Fallo 1 de evidence/run-3.md §4 (bloqueante, R3-01) — `.env.example:196-197` llama «pregrabadas» a unas muletillas que el servicio genera solo al arrancar, y dice que su ausencia no se avisa cuando sí se avisa. Choca con el enunciado de REQ-02 y con NFR-05. Está en el código de la feature; AC-02.1 pasa a la letra"
-  - "Fallo 2 de evidence/run-3.md §4 (menor, R3-03) — `.env.example:194` presenta `ELEVENLABS_SPEED` como la velocidad del habla, y con el `eleven_v3` que la propia plantilla configura no se manda. Está en el código de la feature; ningún criterio falla a la letra"
-  - "Fallo 3 de evidence/run-3.md §4 (bloqueante, R3-02 + R3-05) — `design.md@5:296` y `plan.md@4:95-96` afirman el hecho que `requirements.md@4` refutó, y §5.2 es la tabla de la que Build copia. Más los `upstream` atrasados de los dos. Está en el registro"
-  - "Fallo 4 de evidence/run-3.md §4 (menor, R3-04) — `requirements.md@4:324-326` conserva la frase de `VITE_JARVIS_PROVEEDOR` que H-07 corrigió en la plantilla. Está en los REQUISITOS: cambiarlos necesita el visto bueno del dueño"
-  - "Fallo 5 de evidence/run-3.md §4 (menor, R3-06) — la referencia muerta a `scratchpad/elegir_modelo.py` que queda en `rapido.py:18` y `:182` no estaba en `decisions.md` §4. Apuntada ya ahí; no se arregla en esta feature (NFR-03)"
+  - "Fallo 1 de evidence/run-4.md §4 (bloqueante, R4-04) — `design.md@6:312` conserva la frase de `JARVIS_MULETILLAS` que d722553 ya quitó de la plantilla por falsa, `:306` sigue sin el respaldo XTTS y `:309` dice que las muletillas van por Flash (no: las pregrabadas van por v3). Más los `upstream` atrasados de design.md@6 y plan.md@5. §5.2 es la tabla de la que Build copia sin volver a deducir"
+  - "Fallo 2 de evidence/run-4.md §4 (bloqueante, R4-02) — `.env.example:178-181` dice que sin XTTS te quedas sin audio. Falso: /voz devuelve 500 y `voz.ts:1090→:1156/:1292` cae a la voz del navegador. Está en el código de la feature; AC-02.1 pasa a la letra"
+  - "Fallo 3 de evidence/run-4.md §4 (menor, R4-05) — `.env.example:69` dice «nada lo avisa» de KEEP_DOC_ID y `huecos.py:245-261` sí avisa cuando el keep va por detrás de la hoja. `design.md:290` dice lo mismo («en silencio»), así que toca a los dos"
+  - "Fallo 4 de evidence/run-4.md §4 (menor, R4-06 + R4-07) — `state.yaml` se quedó describiendo la ejecución 3 tras d722553/6e5b807 (corregido en este checkpoint), y `.sdd/stack.yaml:418` sigue listando 7 test_*.py sin test_entorno.py: quien corra la suite por el comando del stack NO corre la comprobación de REQ-07"
+  - "Fallo 5 de evidence/run-4.md §4 (menor, conocido) — la referencia muerta a `scratchpad/elegir_modelo.py` en `rapido.py:18` y `:182`. NO se arregla en esta feature (NFR-03); va al inbox del roadmap"
+  - "Fallo 6 de evidence/run-4.md §4 (BLOQUEANTE, R4-01, NUEVO) — `.env.example:196-199` dice que con eleven_v3 ELEVENLABS_SPEED toca «solo la de las muletillas, que van por el modelo rápido». Falso: las pregrabadas se generan con v3 (`servidor_voz.py:270`, sin `rapido`), y el único `rapido:true` (`voz.ts:1245`) exige Groq, que la plantilla entrega sin clave. Con los valores que ella misma entrega, esa variable no interviene en ningún audio. Lo introdujo el arreglo de la ronda 3 y el barrido de la 4 lo dio por cierto"
+  - "Fallo 7 de evidence/run-4.md §4 (BLOQUEANTE, R4-03, NUEVO) — `brief.md@2:234-241` conserva ASM-03 como Confirmed con «con ollama no hace falta», y requirements.md@5 §5 remite al brief como fuente de las asunciones. Es el mecanismo que reinyectó el defecto en las rondas 2 y 3, un escalón por encima de design.md y plan.md. Toca un artefacto APROBADO: necesita el visto bueno del dueño"
 
 tasks:
   T-01: integrated
@@ -60,8 +42,10 @@ tasks:
 known-failures: []
 
 stale:
-  - "design.md@5 — su upstream apunta a requirements.md@3, superada por la @4 en d568e67, y su §5.2 contradice a la @4 en la fila de ANTHROPIC_API_KEY (Fallo 3 de evidence/run-3.md §4)"
-  - "plan.md@4 — su upstream apunta a design.md@4 y requirements.md@2, las dos superadas, y sus líneas 95-96 mandan escribir el hecho refutado (Fallo 3 de evidence/run-3.md §4)"
+  - "design.md@6 — su upstream apunta a requirements.md@3, superada por la @5; y §5.2 contradice a la plantilla en las filas de JARVIS_MULETILLAS (:312), ELEVENLABS_MODELO_RAPIDO (:309), ELEVENLABS_API_KEY (:306) y KEEP_DOC_ID (:290)"
+  - "plan.md@5 — su upstream apunta a design.md@4 y requirements.md@2, las dos superadas (hoy @6 y @5)"
+  - "brief.md@2 — ASM-03 sigue en Confirmed con el hecho que requirements.md@5 marca REFUTADO (Fallo 7)"
+  - ".sdd/stack.yaml — commands.test (:418) no incluye test_entorno.py, el entregable de T-03"
 
 history:
   - "2026-12-17 define/preparación: leídos roadmap (RM-01), product, constitution, architecture, stack, skills y CLAUDE.md; medido el hueco contra el código (38 variables leídas, 19 declaradas en .env.example)"
@@ -99,3 +83,8 @@ history:
   - "2026-12-18 verify/barrido de las 38, rehecho desde cero: para cada variable se listaron TODAS sus apariciones en lo que git lleva y se contrastó cada afirmación de su comentario contra CADA uso, no contra el fichero donde la variable obviamente vive. 38 de 38 comprobadas, 36 ciertas y 2 que no cuadran (JARVIS_MULETILLAS y ELEVENLABS_SPEED), más dos observaciones que no son fallos (JARVIS_PROVEEDOR omite el valor falso; el marcador [!] de ELEVENLABS_API_KEY describe ya una degradación). Las tres correcciones de d568e67 se comprobaron una a una y las tres son exactas"
   - "2026-12-18 verify/revisión de la feature (ronda 3, en subagente aparte con SOLO los ficheros): changes-required, 2 bloqueantes y 4 menores. Los seis aceptados como ciertos, ninguno rechazado. Dos son hallazgos que Verify no tenía (R3-04, la frase que sigue en requirements.md@4; y R3-06, la segunda aparición de la referencia muerta y que no estaba en decisions.md §4): van a la evidencia como Fallos 4 y 5. La revisión declara la CONVERGENCIA ROTA y recontó todas las cifras de la evidencia: por primera vez en tres ejecuciones, ninguna se cayó"
   - "2026-12-18 verify/cierre: evidence/run-3.md en result fail por los cinco fallos. La feature VUELVE A DESIGN. Nada del producto se tocó en Verify: los tres experimentos que modificaron ficheros (huecos.py, respaldar_memoria.py y un árbol de trabajo aparte en 665e2fb) se revirtieron y el árbol quedó limpio; no se abrió .env, .env.bak.* ni ningún health-boost-*.json. Sin push"
+  - "2026-12-18 design+build/segundo arreglo sin pasar por Design: los commits d722553 y 6e5b807 corrigen los dos defectos de plantilla de la ronda 3 (JARVIS_MULETILLAS y ELEVENLABS_SPEED), la fila de ANTHROPIC_API_KEY de design.md@6 §5.2, la línea equivalente de plan.md@5, la justificación de REQ-08 de requirements.md@5 y amplían JARVIS_PROVEEDOR con 'falso' y 'proveedor:modelo'. NO tocaron state.yaml ni los upstream de design.md y plan.md, y no se abrió tarea de arreglo: eso es el Fallo 1 de la ejecución 4"
+  - "2026-12-18 verify/comprobación (ejecución 4, sobre 6e5b807): 8 test_*.py + test_vad.cjs + el build del frontend, 10 de 10 en verde y sin fallos conocidos. Los 24 criterios demostrados (7 por ejecución o experimento, 9 por un script de recuento y 8 por inspección) y las 5 cualidades verificadas. CINCO experimentos ejecutados y revertidos: E-01 (os.getenv ZZZ_PRUEBA en otro .py trackeado), E-02 (la comprobación de hoy contra 665e2fb en un árbol de trabajo aparte: nombra exactamente las 19), E-03 (audit hook: 0 red, 1 subproceso, 62 aperturas TODAS de lectura, 0 sensibles, con control positivo), E-04 (loadEnv de Vite en los dos modos, con la variable exportada) y E-05 (anclaje de rutas, lanzando desde dashboard/). evidence/run-4.md"
+  - "2026-12-18 verify/barrido de las 38, rehecho desde cero contra las 53 lecturas de los 17 ficheros: 38 de 38 comprobadas. Encontró por su cuenta dos frases falsas que nadie tenía apuntadas (ELEVENLABS_API_KEY y KEEP_DOC_ID) y verificó como exactas las correcciones de JARVIS_MULETILLAS y JARVIS_PROVEEDOR. PERO certificó como cierta la corrección de ELEVENLABS_SPEED, que no lo es: eso lo destapó la revisión (R4-01). El barrido por comportamiento, que es el criterio de parada de H-09, se ejecutó entero y aun así dejó pasar una frase falsa"
+  - "2026-12-18 verify/revisión de la feature (ronda 4, en subagente aparte con SOLO los ficheros): changes-required, 4 bloqueantes y 4 menores. Los OCHO aceptados como ciertos, ninguno rechazado. Tres son hallazgos que Verify no tenía: R4-01 (ELEVENLABS_SPEED no interviene en ningún audio con los valores que la plantilla entrega), R4-03 (brief.md@2 conserva ASM-03 como Confirmed, y es la fuente canónica a la que remiten los requisitos) y la corrección de dos recuentos. R4-01 y R4-03 entran como Fallos 6 y 7. La revisión recontó todas las cifras de la evidencia: se cayeron dos (53 lecturas y 33 ficheros), las dos corregidas"
+  - "2026-12-18 verify/cierre: evidence/run-4.md en result fail por los siete fallos. La feature NO vuelve a Design por iniciativa propia: el dueño fijó esta ejecución como la última y lo que quede sin arreglar va al roadmap. Queda EN ESPERA de su decisión de cierre. Nada del producto se tocó en Verify: los tres experimentos que modificaron ficheros (huecos.py, status_pipeline.py y un árbol de trabajo aparte en 665e2fb) se revirtieron y el árbol quedó limpio; no se abrió .env, .env.bak.* ni ningún health-boost-*.json. Sin push"

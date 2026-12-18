@@ -531,3 +531,43 @@ reescribir criterios aprobados a la cuarta ronda es rehacer la feature, no termi
 La clave está puesta en el `.env` de la VM y el sistema funciona. El agujero real era que
 la plantilla mandaba a quien montara el proyecto de cero a no ponerla, y eso ya está
 corregido.
+
+---
+
+## H-09 — Qué pasó con el criterio de parada cuando se ejecutó (Verify, ejecución 4)
+
+Esto no abre una decisión nueva: **registra el resultado del criterio que el dueño fijó**,
+que es lo que necesita delante para cerrar.
+
+**El barrido se hizo entero.** Las 38 variables, contra las 53 lecturas de los 17 ficheros
+que git lleva, cada afirmación de cada comentario contra lo que el código HACE en cada
+lectura. Encontró por su cuenta dos frases falsas que nadie tenía apuntadas
+(`ELEVENLABS_API_KEY` y `KEEP_DOC_ID`).
+
+**Y aun así falló.** La revisión independiente (R4-01) demostró que la frase que la ronda 3
+había escrito para arreglar `ELEVENLABS_SPEED` **es falsa**, y que **este barrido la
+certificó como cierta**. Las pregrabadas no van por el modelo rápido: se generan con v3
+(`servidor_voz.py:270`, llamada sin `rapido`), y el único punto que pide el modo rápido
+(`voz.ts:1245`) exige Groq configurado, que la plantilla entrega sin clave. Con los valores
+que la propia plantilla entrega, esa variable no interviene en ningún audio.
+
+**Por qué falló, dicho con precisión.** El barrido sigue la cadena desde la lectura de
+entorno, y se para donde se acaba Python. La cadena de `ELEVENLABS_SPEED` continúa fuera:
+quién pide `rapido:true` lo decide el frontend, y eso lo decide a su vez una condición del
+backend (`rapido.disponible()`). Las tres cadenas que cruzan a TypeScript que el barrido sí
+miró (`JARVIS_SESION`, las `VITE_*`, `ELEVENLABS_API_KEY`) se eligieron a ojo: **no existe
+una lista cerrada de cuáles son**, así que «las he mirado todas» no es algo que este método
+pueda sostener.
+
+**Lo que eso significa para la decisión de cierre, sin adornarlo:** un barrido más de la
+misma clase no garantiza nada que los cuatro anteriores no garantizaran. La causa de fondo
+sigue siendo la que ya estaba escrita arriba —`AC-02.1`, `AC-02.2` y `AC-08.1` están
+redactados como «que la plantilla diga X», y eso se cumple igual si X es mentira—, y eso no
+se arregla barriendo, se arregla reescribiendo criterios aprobados, que es rehacer la
+feature.
+
+**Lo que cuesta cada cosa, por si pesa en la decisión:** de los siete fallos de
+`evidence/run-4.md` §4, **dos son dos frases de `.env.example`** (Fallos 2 y 6) y no tocan
+ningún `.py` ni `.ts`; **tres están en el registro** y no los ve quien usa la plantilla
+(Fallos 1, 4 y 7); uno es menor y se equivoca del lado prudente (Fallo 3); y uno ya estaba
+fuera de alcance por NFR-03 (Fallo 5). El Fallo 7 toca el **brief**, que está aprobado.
