@@ -1,0 +1,27 @@
+AC-07.3 — «Habría fallado con el repositorio de hoy»
+F001 / T-03 · 2026-12-17
+
+Demostración de una sola vez (IF-02: el script no acepta la ruta de otra plantilla, así
+que esto NO se convierte en un assert permanente; anclado a un commit dejaría de
+significar nada en cuanto el cambio se integre).
+
+Plantilla anterior, la de 19 claves, sacada del histórico a un fichero temporal FUERA del
+repositorio:
+
+    git show 665e2fb:.env.example > <tmp>/env.example.anterior
+
+y la misma extracción del script (sus funciones puras `nombres_leidos` y `declaradas`;
+`leidas` no es una función, es el conjunto que el script monta al nivel del módulo) contra
+ese texto:
+
+    declaradas en 665e2fb: 19
+    faltan: 19
+    AssertionError: el código lee variables que `.env.example` no declara:
+      ELEVENLABS_API_KEY, ELEVENLABS_MODELO, ELEVENLABS_MODELO_RAPIDO, ELEVENLABS_SPEED,
+      ELEVENLABS_STABILITY, ELEVENLABS_VOICE_ID, INTERVALS_ESPERA_MAX_S, JARVIS_BACKEND,
+      JARVIS_BUCKET, JARVIS_MULETILLAS, JARVIS_REF_AUDIO, JARVIS_SESION, JARVIS_STT,
+      JARVIS_TTS, JARVIS_TTS_MODELO, JARVIS_TTS_SPEED, JARVIS_TTS_TEMP, JARVIS_XTTS_DIR,
+      KEEP_DOC_ID
+
+Son exactamente los 19 nombres de AC-01.2, sin uno de más ni de menos (comparado conjunto
+contra conjunto). Sin red, sin tocar nada real y sin abrir ningún `.env`.

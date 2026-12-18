@@ -75,7 +75,20 @@ grandes y están sin refinar a propósito.
 
 ### RM-01: Completar `.env.example`
 
-- **Status:** ready
+- **Status:** done — entregado por F001 el 2026-12-18 (rama `feature/001-env-example-completo`)
+- **Resultado medido:** la plantilla pasa de **19 claves a 38**, que son exactamente las que
+  el código lee, cada una con su carácter (obligatoria / con default / opcional que degrada)
+  y con qué pasa si falta. `test_entorno.py` falla si alguien añade una lectura de entorno y
+  no la documenta: contra la plantilla vieja habría nombrado las 19 que faltaban.
+- **Lo que costó de verdad:** cuatro rondas de verificación, cuatro bloqueantes, **todos de
+  la misma clase**: una frase que la plantilla afirmaba y que un criterio daba por buena sin
+  comprobar si era cierta. Los encontró la revisión independiente, no la comprobación
+  mecánica. Detalle en `specs/001-env-example-completo/decisions.md` (H-05 a H-09).
+- **Lo que encontró de paso, y no estaba en ningún roadmap:** con `JARVIS_PROVEEDOR=ollama`
+  y sin `ANTHROPIC_API_KEY`, el enrutado falla en cada mensaje y un `except` se lo traga, así
+  que no suena ninguna muletilla y se pierde el atajo de las respuestas cortas, en silencio.
+  Decisión del dueño: no se toca el código (la clave está puesta en la VM); lo que se
+  arregló fue que la plantilla mandaba a no ponerla.
 - **Kind:** change
 - **Outcome:** Quien monte el proyecto en una máquina nueva ve en la plantilla todas las
   variables que el código lee, con qué pasa si falta cada una.
@@ -725,3 +738,39 @@ prioridades del usuario.
 - `architecture.md`: la deuda técnica conocida. Un item que pague parte de ella apunta allí.
 - `HANDOFF.md`: de dónde salieron casi todos estos items, y por qué se descartaron los
   caminos que se descartaron.
+
+---
+
+## Salidos de F001 (2026-12-18)
+
+### RM-28: Criterios de aceptación que no se cumplan con una frase falsa
+
+- **Status:** candidate · **Kind:** change
+- **Qué pasa:** `AC-02.1`, `AC-02.2` y `AC-08.1` de F001 están redactados como «que la
+  plantilla **diga** X». Eso se cumple igual si X es mentira, y por ahí entraron los
+  **cuatro** bloqueantes de las cuatro rondas de verificación.
+- **Qué hacer:** redactarlos como «lo que el documento dice sobre X es **cierto**,
+  comprobado contra el código». Es trabajo de Define, no un parche.
+- **Por qué importa más allá de F001:** cualquier feature cuyo entregable sea prosa técnica
+  tiene este agujero. La regla general que dejó escrita: **si una comprobación se conforma
+  con que una frase exista, no comprueba nada.**
+
+### RM-29: La referencia muerta de `rapido.py`
+
+- **Status:** candidate · **Kind:** change
+- **Qué pasa:** `dashboard/backend/rapido.py:18` y `:182` mandan a `scratchpad/elegir_modelo.py`,
+  que no está en el repositorio ni puede estar (`scratchpad/` no va a git). La plantilla ya
+  no lo dice; el código sí.
+- **Qué hacer:** reescribir las dos líneas, o recuperar el script al repositorio si se
+  quiere que exista.
+
+### RM-30: El `except` que se traga el fallo del enrutado
+
+- **Status:** candidate · **Kind:** change
+- **Qué pasa:** `chat.py:626` captura cualquier excepción del enrutado y devuelve muletilla
+  vacía, sin dejar rastro. Es lo que hace que la falta de `ANTHROPIC_API_KEY` con el
+  proveedor local sea invisible: no hay nada en el log ni en pantalla.
+- **Qué hacer:** que el `except` registre el fallo aunque siga degradando. Degradar está
+  bien; degradar en silencio es lo que costó cuatro rondas descubrir.
+- **Nota:** el dueño decidió el 2026-12-18 no tocarlo entonces, porque su VM tiene la clave
+  puesta y el sistema funciona. Esto es para cuando toque, no urgente.

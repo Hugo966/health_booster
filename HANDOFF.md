@@ -2285,3 +2285,62 @@ se escribe en la hoja. Está en el guion de prueba de la sesión, y es la forma 
   0,07 s y bajar el plan de Drive 58,5 s. Lo caro es Google, no el parser, y reescribir de
   cero es lo que permite que Hugo apunte sucio y limpie dos días después. Si alguna vez
   molestan esos 58 s, se toca la lectura del plan (`values_batch_get`), no el parser.
+
+## 20. SDD, y lo que enseñó la primera feature (2026-12-18)
+
+El proyecto adoptó **spec-driven development**. Los ficheros fundacionales viven en `.sdd/`
+(principios, stack, producto, arquitectura, skills, documentación y roadmap) y cada feature
+en `specs/NNN-slug/`. El reparto con este documento quedó así: las **reglas** van a
+`.sdd/constitution.md`, los **pendientes** a `.sdd/roadmap.md`, y aquí se queda lo que no
+tiene otro sitio — **qué pasó, qué se midió y por qué se descartó un camino**. Solo se añade.
+
+### F001: completar `.env.example`
+
+Se eligió como rodaje porque parecía de diez minutos. **La plantilla pasó de 19 claves a
+38**, que son exactamente las que el código lee, cada una con su carácter y con qué pasa si
+falta, y `test_entorno.py` falla si alguien añade una lectura de entorno sin documentarla.
+
+Lo que no estaba previsto: **cuatro rondas de verificación y cuatro bloqueantes, los cuatro
+de la misma clase.** Una frase que la plantilla afirmaba y que un criterio de aceptación
+daba por buena sin comprobar si era cierta. Los cuatro los encontró **la revisión
+independiente**; la comprobación mecánica no encontró ninguno. Son la razón de que la
+revisión no sea un trámite.
+
+**La regla que sale de ahí, y vale para cualquier cosa que entregue prosa técnica:** si un
+criterio se conforma con que una frase *exista*, no comprueba nada. Hay que escribirlo como
+«lo que dice sobre X es cierto, contrastado contra el código». Queda como `RM-28`.
+
+**Y el patrón de los cuatro fallos, que es más fino:** los tres primeros barridos
+compararon el **valor** por defecto documentado contra el del código — y coincidían siempre.
+Lo que no se comparó hasta el final fue **qué hace el código con la variable**. `JARVIS_MULETILLAS`
+tenía el default correcto y la descripción falsa (decía «pregrabadas» y que una carpeta
+vacía no se avisa; el servicio las **genera** al arrancar y lo dice por el log).
+`ELEVENLABS_SPEED`, igual. Un arreglo llegó incluso a **escribir el fallo de la ronda
+siguiente**: dijo que la velocidad sí llega a las muletillas, y no, porque se generan sin
+pedir el modo rápido.
+
+**Dónde estaba la reinyección:** las rondas 2 y 3 persiguieron una afirmación falsa por la
+plantilla, el diseño y el plan sin subir hasta `brief.md`, que es de donde los tres
+copiaban. Mientras la asunción siguió marcada `Confirmed` en el brief, el hecho falso volvía
+a bajar. **Al corregir algo, hay que subir hasta el documento del que cuelgan las copias.**
+
+### El hallazgo que no era de la feature
+
+Con `JARVIS_PROVEEDOR=ollama` y sin `ANTHROPIC_API_KEY`, Jarvis **se queda sin muletillas y
+sin el atajo de las respuestas cortas, en silencio**: `main.py:267` llama al enrutado como
+primera línea de `/chat/stream` sin mirar el proveedor, `chat.py:592` construye el cliente
+de Anthropic con `os.environ[...]`, y el `except Exception: pass` de `chat.py:626` se traga
+el fallo. No sale nada en el log ni en pantalla.
+
+Hugo decidió **no tocar el código**: la clave está puesta en el `.env` de la VM y el sistema
+funciona. Lo que se arregló fue la plantilla, que mandaba expresamente a no ponerla («con el
+proveedor ollama no hace falta para nada»). El `except` mudo queda apuntado como `RM-30`.
+
+### Cómo se trabajó
+
+Un subagente sin contexto previo por fase, para que ninguno heredara el sesgo del anterior,
+y la revisión siempre en un agente distinto del que construyó, recibiendo **solo los
+ficheros**. Funcionó: las revisiones contradijeron a sus implementadores todas las veces.
+Lo que no funcionó fue encadenar rondas esperando que una saliera limpia — se cerró fijando
+un criterio de parada explícito (el barrido por comportamiento, `H-09`), con lo que quedara
+suelto yendo al roadmap en vez de reabrir la feature.
