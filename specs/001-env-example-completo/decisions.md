@@ -333,3 +333,67 @@ igual si X es falso. El requisito pedía nombrar DÓNDE se configuran, y una dir
 equivocada no es nombrar dónde. Es, además, el mismo fallo silencioso que REQ-03 previene
 dos líneas más abajo, cometido dentro del fichero cuya única razón de ser es no mentir
 sobre la configuración.
+
+## H-06 — ASM-03 dice que con Ollama la clave de Anthropic no hace falta, y sí hace falta
+
+**Fecha:** 2026-12-18 · **Estado:** Open · **Para:** el dueño
+
+**Qué pasa.** La revisión de la ronda 2 (`reviews/feature-2.md`, R2-01) encontró que
+`.env.example:125` afirma «con el proveedor "ollama" no hace falta para nada» sobre
+`ANTHROPIC_API_KEY`, y es falso. Reproducido: `main.py:267` llama al enrutado en TODOS los
+mensajes sin mirar el proveedor, el enrutado crea un cliente de Anthropic (`chat.py:587-593`)
+y el fallo se lo come un `except Exception: pass`. Resultado con Ollama y sin clave: **no
+suena ninguna muletilla** y se pierde el atajo de las respuestas cortas, sin ningún aviso.
+
+**La frase de la plantilla y la fila de `design.md@5` §5.2 se arreglan en Design**, como
+tareas de arreglo normales. Lo que hay que preguntar es el tercer sitio: **ASM-03**, en
+`requirements.md@3` §5, está marcada `Confirmed` diciendo lo mismo. Los requisitos están
+aprobados, así que corregir una asunción suya lo decide él — es la misma situación que H-05.
+
+**La recomendación.** Corregir ASM-03 en la misma pasada. Dejarla como está repite exactamente
+lo que H-05 vino a evitar: que el documento del que se escribe la plantilla siga afirmando el
+hecho falso, y que el próximo que lo lea para repasarla la vuelva a escribir mal.
+
+**Qué contestó.** —
+
+## H-07 — Si se retoca la frase de `VITE_JARVIS_PROVEEDOR` que él mismo acaba de aprobar
+
+**Fecha:** 2026-12-18 · **Estado:** Open · **Para:** el dueño
+
+**Qué pasa.** La frase que H-05 aprobó remata diciendo que `.env.production` «es justo el
+único sitio donde no surtiría efecto». Medido con la API de Vite (`evidence/run-2.md` E-04):
+ese fichero **sí** se lee al compilar, así que la variable escrita ahí entraría en el bundle
+de producción. No es «sin efecto», es «con efecto en el sitio equivocado». La revisión lo
+levantó como R2-02, y esta verificación lo había medido por su cuenta.
+
+**No es un fallo y no bloquea.** Ningún criterio ni requisito se incumple: REQ-08 pide nombrar
+dónde se configura la variable, y la plantilla lo nombra bien (`.env.local` o exportada antes
+de `npm run dev`), las dos vías comprobadas funcionando. La guía es correcta; el remate es
+laxo.
+
+**La recomendación.** Si se toca, que se toque **en la misma pasada que el Fallo 1**, que está
+en el mismo fichero. No merece un ciclo propio, y la frase lleva su firma de esta mañana.
+
+**Qué contestó.** —
+
+## H-08 — Dos rondas seguidas con un bloqueante de la misma clase: el aviso de convergencia
+
+**Fecha:** 2026-12-18 · **Estado:** Open · **Para:** el dueño
+
+**Qué pasa.** La revisión de la ronda 2 cierra diciendo que converge «con reserva»: el
+bloqueante de la ronda 1 está cerrado, pero el de esta es de la **misma clase** —una frase que
+un criterio da por buena sin comprobar si lo que afirma es verdad— y el número de bloqueantes
+no ha bajado.
+
+**El dato que lo hace accionable.** Los dos salieron del mismo método fallando: verificar un
+comentario contra el fichero donde la variable **obviamente** vive (`.env.production` el
+primero, `proveedor.py` el segundo), en vez de contra **todos** sus usos. Lo que los habría
+cazado a los dos es un `git grep -n <NOMBRE>` sin acotar a un fichero, antes de dar la frase
+por buena. Son 38 variables y cuesta un minuto cada una. Queda escrito como límite en
+`evidence/run-2.md` §5.
+
+**La recomendación.** Que la tarea de arreglo que salga del Fallo 1 incluya ese barrido para
+las 38, no solo para `ANTHROPIC_API_KEY`. Es lo único que corta la serie; arreglar la frase
+que la revisión encontró deja las otras 36 sin mirar con ese criterio.
+
+**Qué contestó.** —
