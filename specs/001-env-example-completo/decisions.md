@@ -397,3 +397,52 @@ las 38, no solo para `ANTHROPIC_API_KEY`. Es lo único que corta la serie; arreg
 que la revisión encontró deja las otras 36 sin mirar con ese criterio.
 
 **Qué contestó.** —
+
+## H-06, H-07 y H-08 — El barrido completo, y por qué hacía falta
+
+**Fecha:** 2026-12-18 · **Estado:** Decided
+
+**El problema de fondo, dicho sin adornos.** Dos ejecuciones de Verify, dos bloqueantes de
+la MISMA clase: una frase de la plantilla que un criterio da por buena sin comprobar si lo
+que afirma es verdad. Las dos veces la encontró la revisión independiente y no la
+comprobación. Arreglar solo la frase que aparece deja las otras 36 sin mirar, y la tercera
+ronda habría sacado la siguiente.
+
+**Lo que se hizo (H-08).** Barrido de las **38** variables, una a una, contrastando lo que
+dice su comentario contra **todos** sus usos en el código (`git grep` por nombre sobre
+`*.py`, `*.ts`, `*.tsx`, `*.sh`), no contra el fichero donde la variable obviamente vive.
+Es justo el paso que faltó las dos veces.
+
+**Lo que encontró, además del bloqueante ya conocido:**
+
+- **`ANTHROPIC_API_KEY` (bloqueante).** La plantilla decía que con `ollama` «no hace falta
+  para nada». Falso: `main.py:267` llama al enrutado como primera línea de `/chat/stream`
+  sin mirar el proveedor, `chat.py:592` construye el cliente con `os.environ[...]`, y
+  `chat.py:626` se traga la excepción. Con Ollama y sin clave no suena NINGUNA muletilla ni
+  funciona el atajo de las respuestas cortas, en silencio. Declarada y vacía, igual: el
+  cliente se construye y falla al llamar.
+- **`ELEVENLABS_API_KEY` (menor).** Decía que sin ella «no sale audio». `servidor_voz.py`
+  recoge el fallo en `/voz` y tira del respaldo local XTTS, así que mudo se queda solo donde
+  XTTS no esté montado.
+- **`scratchpad/elegir_modelo.py` (menor, anterior a esta feature).** La plantilla mandaba
+  ejecutar un script que el repositorio no lleva; `scratchpad/` no va a git.
+- **H-07.** La frase de `VITE_JARVIS_PROVEEDOR`, escrita esta misma mañana, remataba con «el
+  único sitio donde no surtiría efecto», y `.env.production` SÍ se lee al compilar. Ahora
+  dice lo que importa: que no se lee con `npm run dev`, que es cuando haría falta.
+
+**Lo que se comprobó y SÍ era cierto**, para que no se vuelva a mirar: las cuatro del
+bloque 1 son las que `status_pipeline.py:573` exige; `servidor_voz.py:47` carga el `.env`,
+y `escucha.py`, `servidor.py` y `servidor_xtts.py` no; los defaults de las 24 `[=]`
+coinciden con los del código; y el bloque 6 está bien clasificado — **nada en el
+repositorio arranca `escucha.py`** (ni `desplegar.sh`, ni un servicio, ni
+`docs/reconstruir_vm.md`); `jarvis-voz` es el servidor de TTS.
+
+**H-06 — decidido por el dueño.** Corregir también `ASM-03` en `requirements.md`, que estaba
+marcada `Confirmed` afirmando el mismo hecho falso. Es el criterio que ya fijó en H-05:
+dejar el requisito mintiendo garantiza que el próximo que lo lea reescriba mal la plantilla.
+
+**Lo que queda dicho para Define, y no se arregla aquí.** `AC-02.2` y `AC-08.1` están
+redactados como «que la plantilla diga X», y eso se cumple igual si X es mentira. Mientras
+los criterios tengan esa forma, cada verificación depende de que al verificador se le
+ocurra desconfiar de la frase correcta. **El barrido de arriba tapa el agujero de hoy; la
+forma del criterio es lo que lo deja volver a abrirse.**

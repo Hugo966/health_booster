@@ -2,7 +2,10 @@
 artifact: requirements
 feature: F001
 status: approved
-version: 3
+version: 4
+# La 4 (2026-12-18) refuta ASM-03 y corrige AC-02.2 en consecuencia: ANTHROPIC_API_KEY hace
+# falta también con el proveedor "ollama". Ningún requisito ni NFR cambia de contenido; el
+# único criterio tocado es AC-02.2, que pedía afirmar un hecho que resultó ser falso.
 upstream: [brief.md@2]
 approved: 2026-12-18          # aprobado en la versión 1 (H-02), sobre brief.md@1. La 2 solo
                               # quita los condicionales que las respuestas del usuario a
@@ -109,7 +112,8 @@ observable de dejarla sin valor.
 - **Dado** `GOOGLE_SA_JSON`, `SHEET_ID` y `ANTHROPIC_API_KEY`
 - **Cuando** se lee su comentario
 - **Entonces** dice qué deja de funcionar sin ellas, y en el caso de `ANTHROPIC_API_KEY`
-  que solo es obligatoria **si** `JARVIS_PROVEEDOR=anthropic` (ASM-03).
+  cuándo hace falta de verdad: en todos los casos, porque el enrutado la usa en cada
+  mensaje sin mirar el proveedor (ASM-03, refutada el 2026-12-18).
 
 #### AC-02.3: `KEEP_DOC_ID` dice explícitamente que su ausencia no da error
 
@@ -454,7 +458,10 @@ documento:
 - **ASM-02 / OQ-01** → Confirmed: las piezas abandonadas se documentan en sección aparte.
   AC-01.2 queda fijado en los 19 nombres y REQ-04 en su forma escrita.
 - **ASM-03** (`ANTHROPIC_API_KEY` es obligatoria solo con `JARVIS_PROVEEDOR=anthropic`):
-  Confirmed desde el principio; afecta a AC-02.2.
+  **REFUTADA por medición el 2026-12-18** (H-06). El enrutado rápido de `chat.py` la lee en
+  cada mensaje sin mirar `JARVIS_PROVEEDOR`, así que hace falta también con `ollama`: ahí no
+  revienta, degrada en silencio (sin muletilla y sin el atajo de las cortas). AC-02.2 se
+  cumplía a la letra sobre una frase falsa, que es el mismo patrón de H-05.
 - **ASM-04 / OQ-04** → Confirmed **por medición** (crontab de la VM `30 3 * * *` y log del
   2026-12-17 a las 03:30): `JARVIS_BUCKET` va en la sección de variables vivas de REQ-04.
 - **OQ-02** → la comprobación se deja. REQ-07 y NFR-01/NFR-02 se quedan.
