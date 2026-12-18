@@ -2,8 +2,12 @@
 artifact: design
 feature: F001
 status: approved
-version: 4
-upstream: [brief.md@2, requirements.md@2]
+version: 5
+upstream: [brief.md@2, requirements.md@3]
+# La 5 solo pone al día §5.2: el default de JARVIS_SESION dejó de ser un nombre de sesión
+# fijo cuando el escuchador pasó a montarlo como base + fecha (main, 1033957). La plantilla
+# ya decía lo correcto porque T-02 siguió al código; lo que iba atrasado era la tabla de
+# hechos de la que Build escribe sin volver a deducir. Nada más del diseño cambia.
 reviews:
   - "reviews/design-1.md — ronda 1, changes-required: 4 bloqueantes + 6 menores, los 10 arreglados en @2"
   - "reviews/design-2.md — ronda 2, changes-required: 1 bloqueante + 4 menores, convergiendo, los 5 arreglados en @3"
@@ -308,7 +312,7 @@ volver a deducirlos; cualquier cosa que no esté aquí se mira en el código, no
 | `JARVIS_BUCKET` | `respaldar_memoria.py` | Opcional que degrada **en silencio-ish** | `(aviso) sin JARVIS_BUCKET en el .env; no se sube nada.` y **sale con 0**: el cron no se entera. Sin ella no hay respaldo de `jarvis.db`, que es donde están las conversaciones |
 | `JARVIS_BACKEND` | `escucha.py` | Con default: `http://localhost:8099` | — bloque 6 — |
 | `JARVIS_TTS` | `escucha.py` | Con default: `http://localhost:8123` | — bloque 6 — |
-| `JARVIS_SESION` | `escucha.py` | Con default: un nombre de sesión fijo, el que está en `escucha.py` | — bloque 6 — |
+| `JARVIS_SESION` | `escucha.py` | Con default: la BASE del nombre de sesión, a la que `escucha.py` le añade la fecha de hoy | — bloque 6 — |
 | `JARVIS_STT` | `escucha.py` | Con default: `small` | — bloque 6 — |
 | `JARVIS_TTS_MODELO` | `servidor.py` | Con default: una ruta de Windows | — bloque 6 — |
 | `JARVIS_TTS_SPEED` | `servidor_xtts.py` | Con default: `1.15` | — bloque 6 — |

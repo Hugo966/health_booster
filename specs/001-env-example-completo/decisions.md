@@ -307,3 +307,29 @@ Este documento es append-only.
   repite.
 - Una aprobación se registra aquí y se refleja en el `status` del artefacto aprobado. Si los
   dos discrepan, manda este documento y se arregla el artefacto.
+
+## H-05 — La remisión falsa de las VITE_*, corregida en los dos sitios
+
+**Fecha:** 2026-12-18 · **Estado:** Decided · **Quién:** el dueño
+
+**Qué se preguntó.** La revisión de la feature (`reviews/feature-1.md`) encontró que la
+plantilla afirmaba que las TRES variables del frontend viven en
+`dashboard/frontend/.env.production`. Viven dos: `VITE_JARVIS_PROVEEDOR` es un override de
+desarrollo (`chat.ts:27-29`) y ese fichero solo se lee al compilar, así que es justo el
+único sitio donde no surtiría efecto. La misma frase estaba en la justificación de REQ-08,
+dentro de `requirements.md@2`, que estaba **aprobado**.
+
+**Qué decidió.** Corregir los **dos** sitios. Su razón: dejar el requisito mintiendo
+significa que el próximo que lo lea para repasar la plantilla la volverá a escribir mal.
+
+**Y cómo se arregló.** También decidió hacerlo por la **vía corta** en vez de volver a
+Design a sacar tareas de arreglo: son dos frases, y el ciclo entero cuesta más que lo que
+protege. Lo que NO se saltó es la verificación independiente, que se repite entera — que es
+precisamente lo que encontró este fallo cuando la comprobación no lo vio.
+
+**Por qué no se rechazó siendo AC-08.1 un criterio que se cumple a la letra.** Porque el
+criterio estaba escrito como «aparece un comentario que remite a X», y eso se satisface
+igual si X es falso. El requisito pedía nombrar DÓNDE se configuran, y una dirección
+equivocada no es nombrar dónde. Es, además, el mismo fallo silencioso que REQ-03 previene
+dos líneas más abajo, cometido dentro del fichero cuya única razón de ser es no mentir
+sobre la configuración.

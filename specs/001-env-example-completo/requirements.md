@@ -2,12 +2,15 @@
 artifact: requirements
 feature: F001
 status: approved
-version: 2
+version: 3
 upstream: [brief.md@2]
-approved: 2026-12-17          # aprobado en la versión 1 (H-02), sobre brief.md@1. La 2 solo
+approved: 2026-12-18          # aprobado en la versión 1 (H-02), sobre brief.md@1. La 2 solo
                               # quita los condicionales que las respuestas del usuario a
                               # Q-01..Q-04 cerraron: ningún requisito, criterio ni NFR cambia
-                              # de contenido.
+                              # de contenido. La 3 corrige un HECHO falso en la justificación
+                              # de REQ-08 (H-05, 2026-12-18): decía que las tres VITE_* viven
+                              # en .env.production y solo viven dos. Ningún requisito, criterio
+                              # ni NFR cambia de contenido.
 ---
 
 # Requisitos: Completar `.env.example`
@@ -313,8 +316,10 @@ La plantilla DEBE nombrar, sin declararlas como claves, dónde se configuran las
 - **Prioridad:** Should
 - **Origen:** brief §5.1 y §5.2
 - **Justificación:** son 3 variables que el frontend lee (`VITE_API_BASE`, `VITE_TTS_URL`,
-  `VITE_JARVIS_PROVEEDOR`) y viven en `dashboard/frontend/.env.production`, que sí está
-  trackeado. Declararlas en `.env.example` sería prometer un efecto que no ocurre: Vite no
+  `VITE_JARVIS_PROVEEDOR`). Las DOS primeras viven en `dashboard/frontend/.env.production`,
+  que sí está trackeado; la tercera NO está ahí, y no debe estarlo: es un override de
+  desarrollo y ese fichero solo se lee al compilar, así que sería el único sitio donde no
+  surte efecto. Declararlas en `.env.example` sería prometer un efecto que no ocurre: Vite no
   lee ese fichero. Pero quien monta el proyecto tiene que saber que existen, o compila un
   bundle con `localhost` dentro — que ya pasó el 2026-09-09.
 
