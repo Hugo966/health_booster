@@ -485,3 +485,49 @@ rota, así que se activa solo.
   toca `requirements.md`, que está aprobado: necesita el mismo visto bueno que H-05 y H-06.
 
 **Qué contestó.** —
+
+## H-09 — El criterio de parada: el barrido por COMPORTAMIENTO
+
+**Fecha:** 2026-12-18 · **Estado:** Decided · **Quién:** el dueño
+
+**Por qué hizo falta decidirlo.** Tres ejecuciones de Verify, tres bloqueantes de la misma
+clase. «Hasta que una ronda salga limpia» no estaba funcionando como criterio de parada:
+cada ronda encontraba uno nuevo del mismo tipo porque el barrido anterior miraba la cosa
+equivocada.
+
+**El hueco, en una línea.** El barrido de H-08 comprobó que el **valor** por defecto de las
+24 `[=]` coincide con el del código — y coincide, verificado tres veces. Lo que no comprobó
+es **qué hace el código con la variable**. Los dos fallos de la ronda 3 caen exactamente
+ahí: `JARVIS_MULETILLAS` (el default es correcto; lo falso era «pregrabadas» y «no se
+avisa») y `ELEVENLABS_SPEED` (el default es correcto; lo falso era que afecte a la voz de
+las respuestas).
+
+**Lo que se hizo.** Barrido de las 38 contra **lo que el código hace** en cada una de sus
+lecturas. Resultado: las únicas que no cuadraban eran las cinco ya corregidas. Comprobadas
+una a una y exactas, entre otras:
+
+- `JARVIS_BUCKET` — sin bucket, `respaldar_memoria.main()` hace `return 0`, así que el cron
+  lo da por bueno. La plantilla lo dice con esas palabras, y es el matiz que importa.
+- `GROQ_TIMEOUT_MS` — `main.py:22` importa `rapido`, y su `float(...)` es de nivel de
+  módulo: declarada y vacía tumba el arranque del backend entero, no solo las muletillas.
+- `GROQ_API_KEY` / `GROQ_MODELO` — `disponible()` devuelve `False` sin cualquiera de las
+  dos y ni se intenta; igual al agotarse el plazo. En los dos casos sale la pregrabada.
+- `KEEP_DOC_ID` — `if doc_id:` y si no, el fichero local. Ningún error, que es justo lo que
+  la plantilla avisa que no hay.
+- Las cuatro del bloque 1 son las que `status_pipeline.py:573` exige; `servidor_voz.py:47`
+  carga el `.env` y `escucha.py`, `servidor.py` y `servidor_xtts.py` no.
+
+**El criterio de parada que fijó el dueño.** Este barrido ES el criterio: una verificación
+más y la feature se cierra, **pase o no pase**. No se encadenan más rondas. Lo que aparezca
+después se apunta en el roadmap en vez de reabrir F001.
+
+**Lo que NO arregla esto, y queda escrito para Define.** `AC-02.1`, `AC-02.2` y `AC-08.1`
+están redactados como «que la plantilla diga X», y eso se cumple igual si X es mentira.
+Los tres bloqueantes entraron por esos tres criterios. **El barrido tapa el agujero de hoy;
+la forma del criterio es lo que lo deja volver a abrirse.** No se toca ahora porque
+reescribir criterios aprobados a la cuarta ronda es rehacer la feature, no terminarla.
+
+**Decisión aparte del dueño sobre el fallo de `ANTHROPIC_API_KEY`:** no se toca el código.
+La clave está puesta en el `.env` de la VM y el sistema funciona. El agujero real era que
+la plantilla mandaba a quien montara el proyecto de cero a no ponerla, y eso ya está
+corregido.
