@@ -285,6 +285,7 @@ cuando conteste.
 | 2026-12-17 | `.sdd/constitution.md` §4 | Dice «siete scripts y una compilación». Con `test_entorno.py` son ocho. | REQ-07, EP-003 |
 | 2026-12-17 | `dashboard/escucha/escucha.py:57-59` (código, NO documentación) | Su comentario remite a `SESION_FIJA` de `chat.ts`, **constante que ya no existe**: hoy la sesión del navegador lleva la fecha pegada (`chat.ts:78-85`), así que el default del escuchador no puede coincidir nunca. Lo encontró la revisión de T-02. **NFR-03 prohíbe arreglarlo en esta feature**: es candidato del inbox del roadmap y está escalado al usuario. | NFR-03, `reviews/task-T-02-r1.md` R1-02 |
 | 2026-12-17 | `design.md@4` §1.1 (del propio artefacto) | Cita `architecture.md` «§5 y §8» donde las secciones buenas son §3.1 y §8.3. Lo vio T-03 y no lo tocó: es un artefacto aprobado. | `design.md@4` §1.1 |
+| 2026-12-18 | `dashboard/backend/rapido.py:18` y `:182` (código, NO documentación) | Los dos mandan ejecutar `scratchpad/elegir_modelo.py`, que **no está en el repositorio** ni existe la carpeta. `d568e67` quitó la remisión de `.env.example`; la del código se queda. **NFR-03 prohíbe arreglarlo aquí**: candidato del inbox del roadmap, como el comentario de `escucha.py`. Lo encontró la revisión de la feature (R3-06); Verify solo tenía `:182`. | NFR-03, `reviews/feature-3.md` R3-06 |
 
 ---
 
@@ -446,3 +447,41 @@ redactados como «que la plantilla diga X», y eso se cumple igual si X es menti
 los criterios tengan esa forma, cada verificación depende de que al verificador se le
 ocurra desconfiar de la frase correcta. **El barrido de arriba tapa el agujero de hoy; la
 forma del criterio es lo que lo deja volver a abrirse.**
+
+## H-09 — Tercera ronda con un bloqueante de la misma clase: ¿qué se hace con la convergencia?
+
+**Fecha:** 2026-12-18 · **Estado:** Open · **Pregunta al dueño**
+
+**Qué ha pasado.** La ejecución 3 de Verify sobre `d568e67` pasó las 10 comprobaciones del
+proyecto, demostró los 24 criterios y verificó las 5 cualidades, pero salió con `result: fail`
+y la revisión independiente dio **changes-required** (2 bloqueantes, 4 menores,
+`reviews/feature-3.md`). La revisión declara la **convergencia rota**: tercera ronda seguida con
+un bloqueante de la misma clase —una frase de la plantilla que cumple su criterio a la letra y
+que el código no sostiene—. R1-01 fueron las `VITE_*`, R2-01 `ANTHROPIC_API_KEY`, R3-01
+`JARVIS_MULETILLAS`. Es el criterio que la propia ronda 2 dejó escrito (H-08) para darla por
+rota, así que se activa solo.
+
+**Lo que cambia respecto a las dos rondas anteriores, y que hace falta para decidir:**
+
+1. **Esta vez los encontró Verify, no la revisión.** `evidence/run-3.md` ya salió con los
+   Fallos 1 y 2 escritos y con `result: fail` antes de que la revisión arrancara; en las rondas
+   1 y 2 fue al revés. La revisión, buscando esa misma familia, **no encontró ninguno más** en
+   la plantilla: los dos que añadió (Fallos 4 y 5) son del registro, no del producto.
+2. **El hueco del barrido de `d568e67` se puede decir en una línea.** Comprobó que el **valor**
+   por defecto de las 24 `[=]` coincide con el del código —coincide, verificado dos veces—, no
+   **qué hace el código con la variable**. `JARVIS_MULETILLAS` y `ELEVENLABS_SPEED` son
+   exactamente los dos casos que caen por ahí, y son los dos únicos.
+
+**Lo que se recomienda, si no dice otra cosa:**
+
+- La tarea de arreglo barre las 38 **por lo que el código HACE con cada una** (quién la usa,
+  bajo qué condición, qué ocurre con el valor que la plantilla entrega), no por su default. Es
+  el escalón que faltó, y es acotado: 38 variables, 53 lecturas.
+- **El criterio de parada es ese barrido, no «hasta que una ronda salga limpia».** Si sale otro
+  defecto de esta clase después de barrer así, es que la forma de los criterios no da más de sí
+  y hay que arreglarla en Define (ver lo que H-06/H-07/H-08 dejaron dicho: `AC-02.2` y `AC-08.1`
+  están redactados como «que la plantilla diga X», y eso se cumple igual si X es mentira).
+- Los cinco fallos de `evidence/run-3.md` §4 van a Design como tareas de arreglo. El **Fallo 4**
+  toca `requirements.md`, que está aprobado: necesita el mismo visto bueno que H-05 y H-06.
+
+**Qué contestó.** —
