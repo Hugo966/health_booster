@@ -62,7 +62,12 @@ canal de sincronización, así que:
 - **Backend en el puerto 8099**, no 8000 (lo ocupa otra app). El sandbox de Bash bloquea
   los binds: arrancar servidores con el sandbox desactivado.
 - **La carga se mide con sRPE** (RPE de sesión × nº de series, suma de 7 días), no con
-  ACWR ni con tonelaje. El ACWR se pegaba a su techo de 4.0 por falta de datos de duración.
+  ACWR ni con tonelaje. **Desde el 2026-12-18 el ACWR también sale del sRPE por series**
+  (RM-04/RM-05): antes salía del sRPE por duración y se pegaba a su techo de 4.0 porque sin
+  duración de Intervals la carga crónica se quedaba en nada. Sus ventanas van en DÍAS
+  naturales, no en filas. Medido al cambiarlo: la mediana casi no se mueve (1,06 → 1,05)
+  pero pasa de tener valor 101 días a 159 de 188. La fórmula vieja se conserva en
+  `sRPE_duracion` / `sRPE_duracion_7d` para poder comparar; **no la usa nadie para decidir**.
 - **Las variantes de ejercicio son ejercicios distintos.** Banca competición, banca 3 ct
   y banca mid grip no se fusionan nunca. Pero **el entrenador escribe el MISMO ejercicio
   de varias formas** y eso sí hay que fusionarlo: en octubre de 2026 había 111 nombres

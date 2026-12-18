@@ -25,10 +25,10 @@ PARES = [
     ("hrv_ayer", "readiness", "HRV ayer × readiness"),
     ("cafeina_ayer_mg", "sueno_horas", "Cafeína ayer × sueño"),
     ("alcohol_ayer", "hrv_rmssd", "Alcohol ayer × HRV"),
-    ("sRPE", "readiness", "sRPE día × readiness"),
-    ("sRPE_7d", "readiness", "sRPE 7d × readiness"),
-    ("sRPE", "molestias_nivel", "sRPE día × molestias"),
-    ("sRPE_7d", "molestias_nivel", "sRPE 7d × molestias"),
+    ("sRPE_series", "readiness", "sRPE día × readiness"),
+    ("sRPE_series_7d", "readiness", "sRPE 7d × readiness"),
+    ("sRPE_series", "molestias_nivel", "sRPE día × molestias"),
+    ("sRPE_series_7d", "molestias_nivel", "sRPE 7d × molestias"),
 ]
 
 # Cuántos ejercicios se enseñan. Hay más de cien nombres distintos en el histórico y casi

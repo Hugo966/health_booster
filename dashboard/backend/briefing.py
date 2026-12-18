@@ -325,7 +325,7 @@ def generar(sesion: str | None = None) -> str:
 
     # Carga: sRPE de 7 días contra los percentiles de su propio histórico.
     # `sRPE_series_7d` (RPE de sesión × series) sale de la MISMA columna que pinta el panel
-    # de Carga. `sRPE_7d` (rpd × duración) queda de respaldo para el histórico anterior a
+    # de Carga. `sRPE_duracion_7d` (rpd × duración) queda de respaldo para el histórico anterior a
     # que existiera la columna.
     # OJO con comparar este número con el del panel: la fórmula es la misma, pero la fecha
     # de referencia no. Aquí se ancla a HOY (la carga aguda decae con el descanso, que es lo
@@ -333,7 +333,7 @@ def generar(sesion: str | None = None) -> str:
     # los dos números difieren mucho y AMBOS son ciertos. No se "arregla" igualándolos: lo
     # que engaña de verdad son las sesiones que aún no cuentan, y de eso avisa el bloque de
     # abajo.
-    col = "sRPE_series_7d" if _ultimo(dd, "sRPE_series_7d") else "sRPE_7d"
+    col = "sRPE_series_7d" if _ultimo(dd, "sRPE_series_7d") else "sRPE_duracion_7d"
     srpe = _ultimo(dd, col)
     hist_srpe = [v for _, v in _serie(dd, col)]
     extra = ""

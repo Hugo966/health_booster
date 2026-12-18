@@ -515,14 +515,19 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
         # Ventana de 7 DÍAS NATURALES, no de 7 filas: `derived_diario` solo tiene los días
         # con datos, así que contar filas metería en la ventana sesiones de hace semanas.
         _idx = pd.to_datetime(df["fecha"], errors="coerce")
-        df["sRPE_series_7d"] = (df.set_index(_idx)["sRPE_series"]
-                                  .rolling("7D", min_periods=1).sum().values)
+        _por_fecha = df.set_index(_idx)["sRPE_series"]
+        df["sRPE_series_7d"] = _por_fecha.rolling("7D", min_periods=1).sum().values
+        df["sRPE_series_28d"] = _por_fecha.rolling("28D", min_periods=1).sum().values
 
-    # sRPE por DURACIÓN (heredado). Depende de Intervals, que a veces no manda duración, así
-    # que es el flojo; se mantiene porque ACWR y el panel de Correlaciones aún tiran de él.
-    # sRPE = RPD * duración (min)
+    # sRPE por DURACIÓN: la fórmula VIEJA, conservada en su propia columna. Ya no la usa
+    # nadie para decidir nada —el ACWR y el panel de Correlaciones pasaron al sRPE por
+    # series el 2026-12-18 (RM-04/RM-05)—, pero se sigue escribiendo para poder comparar el
+    # histórico con lo que se vio en pantalla hasta esa fecha. Se llamaba `sRPE` a secas, y
+    # ese nombre era justo el problema: había dos cargas distintas con el mismo nombre, una
+    # en la hoja y otra en el panel, así que Jarvis podía contradecir la pantalla.
+    # Depende de la duración de Intervals, que para powerlifting casi nunca llega.
     if "rpd_sesion" in df and "duracion_min" in df:
-        df["sRPE"] = (df["rpd_sesion"] * df["duracion_min"]).round(0)
+        df["sRPE_duracion"] = (df["rpd_sesion"] * df["duracion_min"]).round(0)
 
     # lags y carga
     df["cafeina_ayer_mg"] = cafeina_de_ayer(df)
@@ -531,10 +536,19 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
     df["hrv_ayer"] = de_ayer(df, "hrv_rmssd") if "hrv_rmssd" in df else None
     # `sueno_horas` la crea siempre consolidate más arriba; `hrv_rmssd` puede no venir.
     df["sueno_horas_ayer"] = de_ayer(df, "sueno_horas")
-    if "sRPE" in df:
-        df["sRPE_7d"]  = df["sRPE"].rolling(7,  min_periods=1).sum()
-        df["sRPE_28d"] = df["sRPE"].rolling(28, min_periods=1).sum()
-        df["ACWR"] = ((df["sRPE_7d"]/7) / (df["sRPE_28d"]/28)).round(2)
+    # ACWR: carga aguda (7 días) contra crónica (28). Desde el 2026-12-18 sale del sRPE por
+    # SERIES, que es el que pinta el panel de Carga y el que lee Jarvis; antes salía del de
+    # duración y por eso se pegaba a su techo (sin duración de Intervals, la carga crónica
+    # se quedaba en nada). Las ventanas van en DÍAS NATURALES, no en filas: `derived_diario`
+    # solo tiene los días con datos, así que `rolling(28)` sobre filas metía en la ventana
+    # "de 28 días" sesiones de hace dos meses. Mismo defecto que el `shift(1)` de los lags.
+    if "sRPE_series_7d" in df and "sRPE_series_28d" in df:
+        df["ACWR"] = ((df["sRPE_series_7d"]/7) / (df["sRPE_series_28d"]/28)).round(2)
+    # La ventana vieja, conservada junto a su sRPE para poder comparar el histórico.
+    if "sRPE_duracion" in df:
+        _idx_d = pd.to_datetime(df["fecha"], errors="coerce")
+        df["sRPE_duracion_7d"] = (df.set_index(_idx_d)["sRPE_duracion"]
+                                    .rolling("7D", min_periods=1).sum().values)
     return df
 
 # ----------------------------------------------------------------------------

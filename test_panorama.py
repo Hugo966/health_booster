@@ -24,6 +24,25 @@ assert pa._pearson([(x, 7) for x in range(20)]) is None      # sin varianza no h
 assert pa._pearson(recta[:13]) is None
 assert pa._pearson(recta[:14]) is not None
 
+# --- el panel y el panorama cruzan LOS MISMOS pares --------------------------
+# EP-004: `panorama.py` replica cuentas que viven en el frontend, así que si se tocan los
+# pares de un sitio hay que tocarlos en el otro. Nada lo impedía, y se desincronizaron: el
+# 2026-12-18 el heatmap pasó al sRPE por series y el panorama se quedó en el de duración,
+# con lo que Jarvis habría contestado correlaciones de una carga distinta a la de la
+# pantalla sin dar ningún error. Se comparan los NOMBRES DE COLUMNA, que es lo que decide
+# qué se correlaciona; las etiquetas pueden redactarse distinto.
+import re
+
+tsx = (Path(__file__).parent / "dashboard" / "frontend" / "src" / "components"
+       / "CorrelationHeatmap.tsx").read_text(encoding="utf-8")
+del_panel = re.findall(r'\{\s*a:\s*"([^"]+)",\s*b:\s*"([^"]+)"', tsx)
+assert del_panel, "no se han encontrado los pares en CorrelationHeatmap.tsx"
+del_panorama = [(a, b) for a, b, _ in pa.PARES]
+assert del_panel == del_panorama, (
+    "el panel y panorama.py cruzan pares distintos\n"
+    f"  panel:     {del_panel}\n"
+    f"  panorama:  {del_panorama}")
+
 # --- la frase lo dice cuando no hay datos ------------------------------------
 dd = [{"sueno_horas_ayer": 7, "sensacion_am": 6}] * 5
 linea = pa._correlaciones(dd)[0]

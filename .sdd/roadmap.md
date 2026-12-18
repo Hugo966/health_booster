@@ -179,7 +179,25 @@ grandes y están sin refinar a propósito.
 
 ### RM-05: Aplicar la fórmula de carga decidida
 
-- **Status:** ready
+- **Status:** done — 2026-12-18
+- **Resultado medido:** el ACWR y los cuatro pares de carga del panel de Correlaciones salen
+  ya del sRPE por series. **El valor casi no se mueve** (mediana 1,06 → 1,05; último día
+  0,36 → 0,39) **pero la cobertura sube de 101 a 159 días de 188**. Los 7 días pegados al
+  techo 4.0 siguen ahí y no son el defecto que se arreglaba: son los primeros del histórico,
+  cuando la ventana de 28 días aún está medio vacía.
+- **Lo que apareció de paso y no estaba en el item:** `sRPE_7d` y `sRPE_28d` hacían
+  `rolling(7)` y `rolling(28)` **por filas**. `derived_diario` solo tiene los días con
+  datos, así que la "ventana de 28 días" se tragaba sesiones de hace dos meses — el mismo
+  defecto que RM-03 acababa de quitar de los lags. Las dos ventanas van ahora en días
+  naturales.
+- **La fórmula vieja se conserva** en `sRPE_duracion` y `sRPE_duracion_7d`, como decidió
+  RM-04. Se llamaba `sRPE` a secas, y ese nombre era el problema: había dos cargas distintas
+  con el mismo nombre, una en la hoja y otra en el panel.
+- **Y una comprobación nueva que faltaba:** `test_panorama.py` compara ahora los pares del
+  heatmap con los de `panorama.py` leyendo el `.tsx`. EP-004 lo exigía y nada lo impedía —
+  se desincronizaron hoy mismo, y Jarvis habría contestado correlaciones de una carga
+  distinta a la de la pantalla sin dar error. Verificado que la prueba falla al
+  desincronizarlos.
 - **Kind:** change
 - **Outcome:** El panel de Correlaciones y el ACWR calculan la carga con el sRPE por series,
   igual que el panel de Carga, y el asistente dice lo mismo que la pantalla.
