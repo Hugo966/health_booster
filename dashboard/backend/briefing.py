@@ -123,6 +123,21 @@ def _banda_readiness(v):
     return "READY"
 
 
+def _banda_pulsera(v):
+    """Los cortes de las puntuaciones de la PULSERA, que no son los del readiness viejo.
+
+    Espejo de `bandaPulsera` en lib/theme.ts: 50 es SU normalidad, no un aprobado raspado,
+    porque la fórmula las centra ahí (RM-26). Con los cortes del viejo (40/65), la mitad de
+    sus días saldrían en ámbar siendo días corrientes — y entonces Jarvis diría que está
+    tocado un día normal, contradiciendo al panel. EP-004: si se mueven allí, se mueven aquí.
+    """
+    if v < 30:
+        return "BAJO"
+    if v <= 70:
+        return "NORMAL"
+    return "ALTO"
+
+
 def _pendiente(pts):
     """kg/semana por mínimos cuadrados sobre (días, kg). `None` si no se puede."""
     if len(pts) < 3:
@@ -222,12 +237,32 @@ def generar(sesion: str | None = None) -> str:
     # y no "el usuario": es la cabecera de todo lo que sabe de él hoy.
     partes = [f"Parte de estado — {personalidad.USUARIO}, {date.today().isoformat()}", ""]
 
-    # Readiness
+    # Las DOS puntuaciones de la pulsera, y el readiness viejo al lado (RM-26/RM-27).
+    # Van las dos y por separado a propósito: NO están correlacionadas (r = +0,15 en su
+    # histórico), así que una no sustituye a la otra ni se pueden promediar. Y van con lo
+    # que significan, porque "recuperación 30" un día que se encuentra bien no es un fallo:
+    # sin decirlo, Jarvis concluiría que está hecho polvo cuando él dirá que está perfecto.
+    d = _ultimo(dd, "descanso")
+    if d:
+        partes.append(_linea(
+            "Descanso (sueño)", d, "",
+            f" — {_banda_pulsera(d[0])}{_flecha(_tendencia(dd, 'descanso'), 1.0)}"
+            " · de su sueño frente a su línea base; es lo que mejor predice cómo se"
+            " encontrará HOY"))
+    rec = _ultimo(dd, "recuperacion")
+    if rec:
+        partes.append(_linea(
+            "Recuperación (HRV+FC)", rec, "",
+            f" — {_banda_pulsera(rec[0])}{_flecha(_tendencia(dd, 'recuperacion'), 1.0)}"
+            " · su estado autonómico. Detecta el alcohol y la carga acumulada, cosas que él"
+            " NO nota: que esté baja un día que dice encontrarse bien no es una"
+            " contradicción, no le lleves la contraria con esto"))
     r = _ultimo(dd, "readiness")
     extra = ""
     if r:
-        extra = f" — {_banda_readiness(r[0])}{_flecha(_tendencia(dd, 'readiness'), 1.0)}"
-    partes.append(_linea("Readiness", r, "", extra))
+        extra = (f" — {_banda_readiness(r[0])}{_flecha(_tendencia(dd, 'readiness'), 1.0)}"
+                 " · el de los formularios, que son opcionales: si falta, no pasa nada")
+    partes.append(_linea("Readiness subjetivo", r, "", extra))
 
     # Lo primero que hay que saber de una conversación es cuánto hace de la anterior.
     visita = _linea_ultima_visita(sesion)
@@ -388,20 +423,19 @@ def generar(sesion: str | None = None) -> str:
     try:
         import huecos
         est = huecos.estado(dias=7)
-        pend = []
-        for clave in ("am", "pm"):
-            f = est["fuentes"][clave]
-            if f["faltan"]:
-                pend.append(f"{f['etiqueta']}: {', '.join(f['faltan'])}")
+        # Los formularios AM y PM ya NO salen aquí (RM-22, 2026-12-18): son un extra, y
+        # este bloque iba en el parte de CADA mensaje, así que lo primero que hacía la app
+        # al abrirse era enumerarle lo que no había hecho. Jarvis los sigue sabiendo
+        # rellenar si se los cuenta (`guardar_am` / `guardar_pm`); lo que se quita es que
+        # los saque él. La carga ya no depende de ellos: viene del Excel (RM-21).
+        # LA PESADA SÍ se sigue pidiendo, y no es una excepción caprichosa: es el único dato
+        # que no mide ningún aparato, así que sin ella el panel de peso se queda sin sus
+        # cuatro ventanas de ritmo y no hay de dónde sacarla después.
         if est["fuentes"]["peso"]["estado"] == "falta":
-            pend.append(f"Peso: {est['fuentes']['peso']['detalle'].lower()}")
-        if pend:
             partes.append("")
-            partes.append("LE FALTAN FORMULARIOS POR RELLENAR:")
-            partes += [f"- {t}" for t in pend]
-            partes.append("  Puedes rellenárselos tú si te los cuenta (guardar_am / "
-                          "guardar_pm / guardar_peso). Suéltalo cuando venga a cuento, "
-                          "una vez y sin dar la brasa.")
+            partes.append(f"PESADA PENDIENTE: {est['fuentes']['peso']['detalle'].lower()}. "
+                          "Puedes apuntársela tú con `guardar_peso` si te la dice. Una vez "
+                          "y sin dar la brasa.")
     except Exception:
         pass  # que un fallo leyendo huecos no deje a Jarvis sin parte de estado
 

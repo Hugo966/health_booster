@@ -63,3 +63,16 @@ export function readinessBand(v: number): { color: string; label: string } {
   if (v <= 65) return { color: theme.amber, label: "CAUTION" };
   return { color: theme.good, label: "READY" };
 }
+
+// Las puntuaciones de la PULSERA (descanso, recuperación) van en otra escala y necesitan
+// otros cortes: 50 no es un aprobado raspado, es SU PROPIA NORMALIDAD — la fórmula las
+// centra ahí por construcción (RM-26). Con los cortes de arriba, la mitad de sus días
+// saldrían en ámbar o en rojo siendo días corrientes, y un panel que alarma todos los días
+// deja de avisar de nada: es el mismo problema que RM-22 acaba de quitar de los formularios.
+// Los cortes salen de la propia escala, no de un umbral a ojo: 30 y 70 son z ≈ ∓0,6, o sea
+// media desviación robusta por debajo o por encima de su línea base.
+export function bandaPulsera(v: number): { color: string; label: string } {
+  if (v < 30) return { color: theme.alert, label: "BAJO" };
+  if (v <= 70) return { color: theme.amber, label: "NORMAL" };
+  return { color: theme.good, label: "ALTO" };
+}

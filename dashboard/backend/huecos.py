@@ -160,21 +160,26 @@ def estado(dias: int = 14, ahora: datetime | None = None) -> dict:
             if f < limite_recuperable:
                 continue  # perdido: ya no se pide (ver VENTANA_RECUPERABLE_D)
             faltan.append(f)
-        hoy_pendiente = (tipo == "am"
-                         and not _relleno(tabla.get(hoy.isoformat()), NUCLEO["am"])
-                         and hoy.isoformat() not in faltan)
         # Último día que SÍ está relleno: es lo que hay que enseñar cuando falta algo.
         ultimo = max((f for f in tabla if _relleno(tabla[f], NUCLEO[tipo])), default=None)
-        estado_f = "falta" if faltan else ("pendiente" if hoy_pendiente else "ok")
+        # LOS FORMULARIOS SON OPCIONALES desde el 2026-12-18 (RM-22), así que un día sin
+        # rellenar ya NO es un hueco: es un extra que no se hizo. El estado `opcional` existe
+        # para eso — se sigue viendo cuánto hace del último, pero no tiñe el semáforo ni
+        # entra en el resumen, porque `_color` y `flojas` solo miran falta/pendiente/aviso.
+        # Lo que se apaga es lo que ya no es un fallo, NO lo que molesta: el keep, el plan y
+        # el RPE siguen avisando, que ahí sí hay datos rotos detrás.
+        # Se quitó también el `pendiente` del AM de hoy ("todavía no es la hora"): existía
+        # solo para pedirlo, y pedirlo es justo lo que se deja de hacer.
+        dias_sin = (hoy - date.fromisoformat(ultimo)).days if ultimo else None
+        al_dia = not faltan
         fuentes[tipo] = {
             "etiqueta": formularios.ESQUEMA[tipo].titulo,
-            "estado": estado_f,
+            "estado": "ok" if al_dia else "opcional",
             "faltan": faltan,
             "ultima": ultimo,
-            "detalle": (f"Faltan {len(faltan)} días ({', '.join(_dm(f) for f in faltan)})"
-                        if faltan else
-                        ("Pendiente el de hoy" if hoy_pendiente else
-                         f"Al día · último {_dm(ultimo)}" if ultimo else "Sin datos")),
+            "detalle": (f"Al día · último {_dm(ultimo)}" if al_dia and ultimo else
+                        "Sin datos · opcional" if not ultimo else
+                        f"Último hace {dias_sin} días · opcional"),
         }
 
     # Un día cuenta como ENTRENADO si tiene `rpd_sesion` puesto en el PM: el usuario lo rellena

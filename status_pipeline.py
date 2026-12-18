@@ -22,6 +22,7 @@ Uso:
 import os, re, sys, time, argparse, datetime as dt
 import requests
 import pandas as pd
+import numpy as np
 from dotenv import load_dotenv
 from google.oauth2.service_account import Credentials
 import gspread
@@ -234,16 +235,17 @@ def anotar_pendientes(sh_hub, pendientes):
 def drive_lookups():
     """Lee el plan de entreno desde Drive.
 
-    Devuelve `(lookups, rpe)`: los nombres de ejercicio por (plani, bloque) y el RPE de
-    sesión por (plani, bloque, semana, dia).
+    Devuelve `(lookups, rpe, bienestar)`: los nombres de ejercicio por (plani, bloque), el
+    RPE de sesión por (plani, bloque, semana, dia), y el cuestionario semanal por
+    (plani, bloque, semana, día de la semana).
 
-    Se leen las columnas **A a D en UNA sola petición**, no la columna A pestaña por
+    Se leen las columnas **A a N en UNA sola petición**, no la columna A pestaña por
     pestaña. Las dos cosas van juntas a propósito: el RPE vive en la D, y pedir una columna
     más con `col_values` habría duplicado las ~40 peticiones de hoy, que ya costaban 58,5 s
     medidos. Con `values_batch_get` el plan entero cabe en una.
     """
     if not DRIVE_EXCEL_ID:
-        return {}, {}
+        return {}, {}, []
     scopes = ["https://www.googleapis.com/auth/spreadsheets",
               "https://www.googleapis.com/auth/drive"]
     creds = Credentials.from_service_account_file(SA_JSON, scopes=scopes)
@@ -254,7 +256,10 @@ def drive_lookups():
     # entera falle con "Unable to parse range", llevándose por delante el plan completo.
     hojas = [w for w in sh.worksheets()
              if w._properties.get("sheetType", "GRID") == "GRID"]
-    rangos = [f"'{w.title}'!A:D" for w in hojas]
+    # Hasta la N y no hasta la D: el cuestionario de bienestar semanal (RM-24) vive en las
+    # columnas G a N, arriba de cada pestaña. Sigue siendo UNA petición, así que ensancharla
+    # no cuesta nada; pedir esas columnas aparte habría doblado las peticiones otra vez.
+    rangos = [f"'{w.title}'!A:N" for w in hojas]
 
     # La API de Google devuelve errores transitorios (429 y compañía) cada dos por tres, y
     # perder una pestaña de plan en silencio escribe sesiones SIN nombre de ejercicio, sin
@@ -296,7 +301,8 @@ def drive_lookups():
     _, pendientes = ep.rutas_automaticas(col_a, manual)
     anotar_pendientes(hub, pendientes)
     return (ep.extract_exercises(col_a, verbose=True, manual=manual),
-            ep.extract_rpe(sheets, manual=manual, verbose=True))
+            ep.extract_rpe(sheets, manual=manual, verbose=True),
+            ep.extract_bienestar(sheets, manual=manual, verbose=True))
 
 def build_entreno():
     # El keep sale de Drive si hay KEEP_DOC_ID, y si no del disco. En la VM no hay
@@ -307,7 +313,7 @@ def build_entreno():
         return pd.DataFrame(), pd.DataFrame()
     if not DRIVE_EXCEL_ID:
         print("  (aviso) DRIVE_EXCEL_ID no definido en .env; los sets saldrán sin nombres.")
-    lookups_crudo, rpe_excel = drive_lookups()
+    lookups_crudo, rpe_excel, bienestar_crudo = drive_lookups()
     lookups = ep.apply_basic_swaps(lookups_crudo)
     sets = ep.parse_keep(keep, lookups)
     # sesión: solo sesiones con fecha (las que pueden cruzarse con el resto)
@@ -366,7 +372,53 @@ def build_entreno():
             rpd_sesion_excel=rpe_x,
         ))
     sesion = dated.groupby("fecha", as_index=False).apply(agg, include_groups=False)
-    return sets, sesion
+    return sets, sesion, fechar_bienestar(bienestar_crudo, sesion)
+
+
+def fechar_bienestar(crudo, sesion):
+    """El cuestionario semanal, con fecha -> DataFrame(fecha, dolor_pico, estres_previo, motivacion).
+
+    El Excel no trae fechas: el cuadro va por día de la semana (lunes a domingo) dentro de
+    su pestaña, y la pestaña solo sabe su (plan, bloque, semana). La fecha sale del KEEP,
+    igual que la del RPE: de las sesiones de esa semana se deduce su LUNES, y de ahí cada
+    columna.
+
+    Eso solo vale si una semana de plan cabe en una semana natural, y **está comprobado, no
+    supuesto**: 0 de las 26 semanas de su histórico se salen (medido el 2026-12-18). Si
+    alguna se saliera, sus días se colgarían del lunes equivocado sin dar ningún error, que
+    es justo el tipo de fallo que este proyecto persigue — por eso se mira al deducirlo y la
+    semana que no cuadre se deja fuera en vez de adivinar.
+
+    Va en una tabla propia y NO en `entreno_sesion` porque **hay días del cuestionario que
+    no son días de entreno**: 2 de 44 medidos. Colgándolo de las sesiones se perderían, y
+    son datos que él escribió.
+    """
+    if not crudo or sesion.empty:
+        return pd.DataFrame(columns=["fecha"])
+    f = pd.to_datetime(sesion["fecha"], errors="coerce")
+    tmp = sesion.assign(_f=f, _lunes=f - pd.to_timedelta(f.dt.weekday, unit="D"))
+    lunes, descartadas = {}, 0
+    for k, g in tmp.dropna(subset=["_f"]).groupby(["plani", "bloque", "semana"]):
+        if g["_lunes"].nunique() != 1:
+            descartadas += 1          # esa semana cruza dos semanas naturales: no se adivina
+            continue
+        lunes[ep.clave_rpe(k[0], k[1], k[2], 0)[:3]] = g["_lunes"].iloc[0]
+    if descartadas:
+        print(f"  (aviso) {descartadas} semana(s) de plan cruzan dos semanas naturales; "
+              f"su cuestionario de bienestar se deja fuera (no se puede fechar sin adivinar).")
+
+    filas = []
+    for plani, bloque, wk, dia_sem, vals in crudo:
+        base = lunes.get(ep.clave_rpe(plani, bloque, wk, 0)[:3])
+        if base is None:
+            continue              # esa semana no tiene ninguna sesión fechada en el keep
+        filas.append(dict(fecha=(base + pd.Timedelta(days=dia_sem)).date().isoformat(), **vals))
+    if not filas:
+        return pd.DataFrame(columns=["fecha"])
+    # Un mismo día no puede venir dos veces, pero si viniera gana el último, como en el
+    # resto del pipeline.
+    return (pd.DataFrame(filas).sort_values("fecha")
+            .drop_duplicates(subset="fecha", keep="last").reset_index(drop=True))
 
 # ----------------------------------------------------------------------------
 # 3/4. RM1 (derivado de entreno: mejor e1RM por semana y por ejercicio básico)
@@ -459,9 +511,57 @@ def cafeina_de_ayer(df):
     return ayer.fillna(df["cafeina_ayer_mg"]) if "cafeina_ayer_mg" in df else ayer
 
 
-def consolidate(am, pm, peso, objetivo, sesion, duraciones):
+# --- Readiness objetivo: las dos puntuaciones de la pulsera (RM-26) ---------
+# La escala NO es la del formulario (que divide entre 9, NC-005): aquí 50 es SU propia
+# normalidad y lo que se puntúa es cuánto se aparta de ella. Por eso cada señal se compara
+# contra su línea base móvil y no contra un valor absoluto: "HRV de 62" no significa nada
+# sin saber que el suyo ronda 62.
+VENTANA_BASE = "60D"      # la línea base de cada señal
+MIN_BASE = 14             # menos de dos semanas no es una línea base, es una anécdota
+HRV_PLAUSIBLE = (15, 150) # fuera de aquí es un artefacto del reloj, no una medición
+
+
+def z_robusto(valores, fechas, ventana=VENTANA_BASE, minimo=MIN_BASE):
+    """Cuánto se aparta cada día de SU línea base, en desviaciones robustas.
+
+    Mediana y MAD en vez de media y desviación típica porque un solo artefacto —el HRV
+    marcó 255 el 2026-09-14— torcería la línea base durante los dos meses siguientes.
+    La ventana va en DÍAS naturales, no en filas: `derived_diario` solo tiene los días con
+    datos, así que `rolling(60)` sobre filas haría una "ventana de 60 días" que se come
+    cuatro meses. Es el mismo defecto que RM-03 quitó de los lags y RM-05 del ACWR.
+    """
+    # Una señal que no está en la hoja NO es un error: Intervals puede no haber mandado
+    # nunca esa columna. Se trata como ausente —toda la serie vacía— y la puntuación que
+    # dependa de ella sale vacía también, que es la regla (PR-001).
+    if valores is None:
+        return pd.Series([np.nan] * len(fechas)).values
+    s = pd.Series(pd.to_numeric(valores, errors="coerce").values, index=fechas)
+    s = s[~s.index.isna()]
+    # Mediana y MAD se calculan SIN mínimo y el mínimo se aplica al final, sobre el número
+    # de días que de verdad hay en la ventana. Poniéndoselo a las dos, la serie de
+    # desviaciones heredaba el calentamiento de la mediana y `minimo=14` acababa exigiendo
+    # 27 días: la puntuación tardaba el doble en aparecer de lo que dice el parámetro.
+    med = s.rolling(ventana, min_periods=1).median()
+    mad = (s - med).abs().rolling(ventana, min_periods=1).median()
+    # MAD cero = la señal no se mueve en esa ventana; dividir daría infinito.
+    z = (s - med) / (1.4826 * mad.replace(0, np.nan))
+    z = z.where(s.rolling(ventana, min_periods=1).count() >= minimo)
+    return z.reindex(fechas).values
+
+
+def a_cien(z):
+    """De desviaciones a 0-100, con 50 = su normalidad.
+
+    `tanh` y no un recorte lineal porque comprime las colas: un día extremo se nota, pero
+    no empuja la puntuación a 0 ni a 100 y de ahí ya no se mueve.
+    """
+    return (50 + 50 * np.tanh(pd.Series(z) / 2)).round(1).values
+
+
+def consolidate(am, pm, peso, objetivo, sesion, duraciones, bienestar=None):
     # normaliza claves de fecha
-    for d in (am, pm, peso, objetivo, sesion, duraciones):
+    bienestar = bienestar if bienestar is not None else pd.DataFrame(columns=["fecha"])
+    for d in (am, pm, peso, objetivo, sesion, duraciones, bienestar):
         if not d.empty and "fecha" in d:
             d["fecha"] = d["fecha"].astype(str).str[:10]
 
@@ -475,9 +575,13 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
     if not peso.empty and "fecha" in peso:
         peso = peso.groupby("fecha", as_index=False)["peso_kg"].mean().round(2)
 
+    # `bienestar` entra en la base y no solo en el merge: 2 de sus 44 días no son días de
+    # entreno ni tienen formulario, así que sin esto no tendrían fila donde aterrizar y se
+    # perderían en silencio.
+    _fuentes = (am, pm, objetivo, sesion, bienestar)
     base = pd.DataFrame({"fecha": pd.unique(pd.concat(
-        [x["fecha"] for x in (am, pm, objetivo, sesion) if not x.empty and "fecha" in x],
-        ignore_index=True))}) if any(not x.empty for x in (am,pm,objetivo,sesion)) else pd.DataFrame(columns=["fecha"])
+        [x["fecha"] for x in _fuentes if not x.empty and "fecha" in x],
+        ignore_index=True))}) if any(not x.empty for x in _fuentes) else pd.DataFrame(columns=["fecha"])
     if base.empty: return base
 
     # `latencia_min` (cuánto tardas en dormirte) aún no existe en el formulario AM.
@@ -493,7 +597,8 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
              .merge(objetivo, on="fecha", how="left") \
              .merge(sesion, on="fecha", how="left") \
              .merge(duraciones, on="fecha", how="left") \
-             .merge(peso[["fecha","peso_kg"]] if not peso.empty else peso, on="fecha", how="left")
+             .merge(peso[["fecha","peso_kg"]] if not peso.empty else peso, on="fecha", how="left") \
+             .merge(bienestar, on="fecha", how="left")
 
     df = df.sort_values("fecha").drop_duplicates(subset="fecha", keep="last").reset_index(drop=True)
 
@@ -533,7 +638,31 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
     ef = df["sueno_horas"] / df["tiempo_en_cama_h"]
     df["eficiencia_sueno"] = (ef * 100).round(1).where(ef.between(0, 1))
 
-    # readiness 0-100 (bipolares directas, unipolares invertidas)
+    # --- Las DOS puntuaciones de la pulsera (RM-26, 2026-12-18) ----------------
+    # Son dos y no una porque el sueño y lo autonómico NO están correlacionados en su
+    # histórico (r = +0,15): promediarlos los cancela, y eso se midió — la media de las
+    # cuatro señales daba r = 0,27 con cómo se sentía, PEOR que el sueño solo (0,44).
+    #   `descanso`     (sueño)      -> predice cómo se va a encontrar HOY: r = +0,50 con
+    #                                  `sensacion_am`.
+    #   `recuperacion` (HRV + FC)   -> su estado autonómico: r = -0,38 con el alcohol, y
+    #                                  -0,06 con cómo se siente. NO es que falle: es que
+    #                                  detecta cosas que él no nota.
+    # Los campos de FORMULARIO no entran aquí: el subjetivo vive en `readiness`, aparte.
+    _fechas = pd.to_datetime(df["fecha"], errors="coerce")
+    df["descanso"] = a_cien(z_robusto(df.get("sueno_horas"), _fechas))
+
+    _hrv = (pd.to_numeric(df["hrv_rmssd"], errors="coerce")
+            if "hrv_rmssd" in df else None)
+    _z_hrv = z_robusto(_hrv.where(_hrv.between(*HRV_PLAUSIBLE)) if _hrv is not None else None,
+                       _fechas)
+    _z_fc = -z_robusto(df.get("fc_reposo"), _fechas)      # menos pulso en reposo = mejor
+    # La media de las dos SIN `skipna`: si falta una señal no hay puntuación, no se rellena
+    # con la otra (PR-001). Exigir las dos no cuesta ni un día: 173 de 173 medidos.
+    df["recuperacion"] = a_cien((pd.Series(_z_hrv) + pd.Series(_z_fc)) / 2)
+
+    # readiness SUBJETIVO 0-100 (bipolares directas, unipolares invertidas). Se CONSERVA:
+    # son los formularios, que siguen rellenándose a ratos, y es la serie con la que se
+    # comparan las de arriba. No se mezcla con ellas.
     def readiness(r):
         bip = [r.get(k) for k in ("sueno_calidad","sensacion_am","animo","energia")]
         uni = [9 - r.get(k) if pd.notna(r.get(k)) else None for k in ("estres","molestias_nivel")]
@@ -647,10 +776,21 @@ def informe_frescura(df, hoy):
         print(f"    {etiqueta:<18} {ultimo}{aviso}")
 
 # ----------------------------------------------------------------------------
+# Cuántos días de Intervals se piden por defecto. **No es solo una ventana de consulta: es
+# el ARCHIVO.** `write_tab` limpia la pestaña antes de escribir, así que lo que quede fuera
+# de este plazo desaparece de `objetivo` —y por tanto de `derived_diario`— en la siguiente
+# pasada. Con 120 días, la hoja no tenía HRV ni sueño anteriores al 2026-08-20 aunque
+# Intervals sí los sirviera, y eso dejaba al readiness de la pulsera (RM-26/RM-27) sin
+# línea base en todo el histórico viejo: salía 108 días de 188 por esto, no por la fórmula.
+# Medido el 2026-12-18: pedir dos años en vez de 120 días cuesta **0,1 s** —es una sola
+# petición por rango, no una por día— y pasa de 119 días con HRV a 344.
+DIAS_INTERVALS = 730
+
+
 def main():
     ap = argparse.ArgumentParser()
     today = dt.date.today()
-    ap.add_argument("--since", default=str(today - dt.timedelta(days=120)))
+    ap.add_argument("--since", default=str(today - dt.timedelta(days=DIAS_INTERVALS)))
     ap.add_argument("--until", default=str(today))
     args = ap.parse_args()
 
@@ -666,7 +806,7 @@ def main():
     print(f"   objetivo: {len(objetivo)} días | actividades con duración: {len(duraciones)}")
 
     print("2) Entreno (Keep + Excel)…")
-    sets, sesion = build_entreno()
+    sets, sesion, bienestar = build_entreno()
     rm1 = build_rm1(sets)
     print(f"   sets: {len(sets)} | sesiones: {len(sesion)} | rm1: {len(rm1)}")
 
@@ -678,7 +818,7 @@ def main():
     print(f"   wellness_am: {len(am)} | wellness_pm: {len(pm)} | peso: {len(peso)}")
 
     print("4) Consolidando derived_diario…")
-    derived = consolidate(am, pm, peso, objetivo, sesion, duraciones)
+    derived = consolidate(am, pm, peso, objetivo, sesion, duraciones, bienestar)
     print(f"   derived_diario: {len(derived)} días")
 
     print("5) Escribiendo en el hub…")

@@ -312,8 +312,13 @@ def _tool_dia(fecha: str) -> dict:
     fila = fila or {}
     # `cafeina_ayer_mg` es DERIVADA (la del PM del día anterior, ver `cafeina_de_ayer`):
     # es la que explica cómo durmió ESA noche, así que viaja junto al sueño.
-    interesa = ["readiness", "hrv_rmssd", "sueno_horas", "sueno_calidad", "cafeina_ayer_mg",
-                "energia", "molestias_nivel", "rpd_sesion", "volumen_total", "n_series_total"]
+    # `dolor_pico`, `estres_previo` y `motivacion` salen del cuestionario del Excel, no de
+    # los formularios (RM-24): es lo subjetivo que sigue escribiendo aunque no rellene nada
+    # aquí. Van en la escala del entrenador, 0-10, no en las de `ESQUEMA`.
+    interesa = ["descanso", "recuperacion", "readiness", "hrv_rmssd", "sueno_horas",
+                "sueno_calidad", "cafeina_ayer_mg", "energia", "molestias_nivel",
+                "rpd_sesion", "volumen_total", "n_series_total",
+                "dolor_pico", "estres_previo", "motivacion"]
     resumen = {k: fila[k] for k in interesa if fila.get(k) not in ("", None)}
 
     # El origen manda sobre lo derivado: es lo que el usuario acaba de escribir. Y manda

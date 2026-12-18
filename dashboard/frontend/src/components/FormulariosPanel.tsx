@@ -20,6 +20,10 @@ const COLOR: Record<Fuente["estado"], string> = {
   aviso: theme.amber,
   falta: theme.alert,
   no_disponible: theme.muted,
+  // Gris, como `no_disponible`, pero por otro motivo: aquí la fuente SÍ existe y se
+  // puede rellenar, solo que no tenerla no es un fallo. Sin esta entrada el punto se
+  // quedaba sin color, que es lo que pasa cuando el backend gana un estado y la tabla no.
+  opcional: theme.muted,
 };
 
 function Luz({ fuente }: { fuente: Fuente }) {

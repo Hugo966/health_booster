@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { anim, panelStyle, readinessBand, theme, tooltipStyle } from "../lib/theme";
+import { anim, bandaPulsera, panelStyle, readinessBand, theme, tooltipStyle } from "../lib/theme";
 import { esFondo, ExpandIcon } from "./Panel";
 import {
   Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine,
@@ -47,9 +47,18 @@ const fmtT = (t: number) => {
 // Gauge circular (270°, hueco abajo) estilo Iron Man. Pinta el readiness de HOY
 // (última fila con valor no nulo) y el delta vs los 7 días ANTERIORES.
 type Props = {
-  value: number | null;  // readiness de hoy (0-100) o null si no hay dato
+  value: number | null;  // la puntuación de hoy (0-100) o null si no hay dato
   base7: number | null;  // media de los 7 valores previos, sin incluir el de hoy
   fecha: string | null;
+  titulo?: string;       // qué es el número grande; por defecto, "Readiness"
+  // Las puntuaciones que van AL LADO, pequeñas. Desde RM-27 son dos: la recuperación
+  // (HRV + FC) y el readiness viejo de formularios, que se conserva para poder comparar.
+  // `ayuda` sale en el `title` porque un número sin saber qué mide se lee como el otro:
+  // ver "recuperación 30" un día que te encuentras bien no es un fallo.
+  extras?: { etiqueta: string; valor: number | null; ayuda: string }[];
+  // `true` = la puntuación va en la escala de la pulsera, donde 50 es su propia
+  // normalidad y los cortes son otros (ver `bandaPulsera`).
+  escalaPulsera?: boolean;
   onExpand?: (origin?: DOMRect) => void;
 };
 
@@ -75,11 +84,11 @@ function arcPath(fromDeg: number, toDeg: number): string {
   return `M ${start.x} ${start.y} A ${R} ${R} 0 ${large} 1 ${end.x} ${end.y}`;
 }
 
-export default function Readiness({ value, base7, fecha, onExpand }: Props) {
+export default function Readiness({ value, base7, fecha, titulo, extras, escalaPulsera, onExpand }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const abrir = () => onExpand?.(ref.current?.getBoundingClientRect());
   const hasData = value !== null;
-  const band = hasData ? readinessBand(value) : null;
+  const band = hasData ? (escalaPulsera ? bandaPulsera(value) : readinessBand(value)) : null;
   const frac = hasData ? Math.max(0, Math.min(1, value / 100)) : 0;
   const valueEndDeg = START_DEG + SPAN_DEG * frac;
 
@@ -112,7 +121,7 @@ export default function Readiness({ value, base7, fecha, onExpand }: Props) {
         className="mb-1 font-display text-[11px] uppercase tracking-[0.4em]"
         style={{ color: theme.muted }}
       >
-        Readiness
+        {titulo ?? "Readiness"}
       </div>
 
       <div className="relative" style={{ width: SIZE, height: SIZE }}>
@@ -168,8 +177,27 @@ export default function Readiness({ value, base7, fecha, onExpand }: Props) {
           </>
         )}
       </div>
+      {extras && extras.length > 0 && (
+        <div className="mt-4 flex gap-6">
+          {extras.map((e) => {
+            const hay = e.valor !== null && Number.isFinite(e.valor);
+            return (
+              <div key={e.etiqueta} className="text-center" title={e.ayuda}>
+                <div className="font-display text-2xl leading-none"
+                     style={{ color: hay ? theme.text : theme.muted }}>
+                  {hay ? Math.round(e.valor as number) : "—"}
+                </div>
+                <div className="mt-1 text-[10px] uppercase tracking-[0.2em]"
+                     style={{ color: theme.muted }}>
+                  {e.etiqueta}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {fecha && (
-        <div className="mt-1 text-xs" style={{ color: theme.muted }}>
+        <div className="mt-2 text-xs" style={{ color: theme.muted }}>
           {fecha}
         </div>
       )}

@@ -555,6 +555,110 @@ def extract_rpe(sheets, manual=None, verbose=False):
     return out
 
 
+# --- El cuestionario de bienestar semanal (RM-24) ---------------------------
+# Arriba de cada pestaña del plan, el entrenador deja un cuadro con las etiquetas en la
+# columna G y los siete días de lunes a domingo en las H-N. Es la ÚNICA medida subjetiva
+# que el usuario escribe sin que se la pida esta app, así que sobrevive a que abandone los
+# formularios — que es de lo que va todo este bloque de trabajo.
+COL_BIEN_ETIQUETA = 6          # G
+COL_BIEN_DIAS = (7, 14)        # H-N, lunes a domingo
+# Fila de la etiqueta -> columna de salida. `HORAS DE SUEÑO` se IGNORA a propósito: la
+# mide el reloj y mucho mejor (ver RM-24), y tener dos columnas de lo mismo con nombres
+# parecidos es cómo se acaba graficando la mala.
+# Las etiquetas se exigen ENTERAS, no por el principio. `Offseason S4` tiene en esa misma
+# columna G, fila 57, el comentario `Dolor abdomen, agujetas XXL`, y al lado los números de
+# unas series: casando por prefijo, ese comentario entraba como cuatro días de dolor con
+# valores 4, 0, 4 y 0. Un dato inventado que no da error.
+FILAS_BIENESTAR = {
+    re.compile(r'^\s*dolor\s*$', re.I): "dolor_pico",
+    re.compile(r'^\s*nivel\s+de\s+estr[ée]s\s*$', re.I): "estres_previo",
+    re.compile(r'^\s*motivaci[óo]n\s*$', re.I): "motivacion",
+}
+# Cuántas pestañas tienen que repetir EXACTAMENTE la misma respuesta, en el mismo día de
+# la semana, para que deje de ser un dato y pase a ser la plantilla copiada.
+REPETICIONES_PLANTILLA = 3
+
+
+def _num_bienestar(celda):
+    """El número de la celda, o None. Admite la coma decimal y los medios puntos."""
+    t = str(celda or "").strip().replace(",", ".")
+    if not t:
+        return None
+    try:
+        v = float(t)
+    except ValueError:
+        return None
+    return v if 0 <= v <= 10 else None
+
+
+def extract_bienestar(sheets, manual=None, verbose=False):
+    """El cuestionario semanal -> [(plani, bloque, semana, dia_semana, campos)].
+
+    `dia_semana` es 0 para el lunes. `sheets`: iterable de (titulo, filas) con las filas
+    enteras, como `extract_rpe`.
+
+    **El guardarraíl de la plantilla.** Al duplicar una pestaña para la semana siguiente, el
+    cuadro se copia con las respuestas de la anterior dentro. Medido el 2026-12-18: cinco
+    pestañas seguidas de Build II traen `estrés 1` y `motivación 8` en el mismo martes y
+    nada más. Tragárselo metería cinco días de estrés 1 que el usuario nunca escribió, y no
+    daría ningún error: daría cinco días falsos. Se detecta por lo que de verdad lo delata
+    —que la respuesta se REPITE idéntica semana tras semana, y un estado de ánimo no hace
+    eso— y no por sus valores concretos, que mañana serán otros.
+    """
+    sheets = list(sheets)
+    col_a = [(t, [(f[0] if f else "") for f in filas]) for t, filas in sheets]
+    auto, _ = rutas_automaticas(col_a, manual)
+    crudo = []
+    for titulo, filas in sheets:
+        dest = route_tab(titulo) or auto.get(titulo)
+        if dest is None:
+            continue
+        plani, bloque, wk = dest
+        campos = {}
+        for fila in filas:
+            # El cuadro vive ARRIBA del todo, encima de la primera sesión. Lo que haya en
+            # la columna G por debajo son comentarios del atleta junto a sus series, y ahí
+            # al lado hay números que no son respuestas de nada. Segundo cierre, además de
+            # exigir la etiqueta entera: los dos cazan cosas distintas.
+            if SES_RE.match(str(fila[0] if fila else "").strip()):
+                break
+            etq = str(fila[COL_BIEN_ETIQUETA]).strip() if len(fila) > COL_BIEN_ETIQUETA else ""
+            if not etq:
+                continue
+            for rx, nombre in FILAS_BIENESTAR.items():
+                if rx.match(etq):
+                    campos[nombre] = fila[slice(*COL_BIEN_DIAS)] if len(fila) > COL_BIEN_DIAS[0] else []
+        if not campos:
+            continue
+        for d in range(7):
+            vals = {}
+            for nombre, celdas in campos.items():
+                v = _num_bienestar(celdas[d] if len(celdas) > d else "")
+                if v is not None:
+                    vals[nombre] = v
+            if vals:
+                crudo.append((titulo, plani, bloque, wk, d, vals))
+
+    # Las respuestas que se repiten idénticas en varias semanas son la plantilla.
+    veces = {}
+    for _, _, _, _, d, vals in crudo:
+        veces[(d, tuple(sorted(vals.items())))] = veces.get((d, tuple(sorted(vals.items()))), 0) + 1
+    fuera = {k for k, n in veces.items() if n >= REPETICIONES_PLANTILLA}
+
+    out, tirados = [], 0
+    for titulo, plani, bloque, wk, d, vals in crudo:
+        if (d, tuple(sorted(vals.items()))) in fuera:
+            tirados += 1
+            continue
+        out.append((plani, bloque, wk, d, vals))
+    if verbose:
+        print(f"  [Plan] cuestionario de bienestar: {len(out)} días")
+        if tirados:
+            print(f"  [Plan]   ({tirados} descartados por repetirse idénticos en "
+                  f"{REPETICIONES_PLANTILLA}+ semanas: es la plantilla copiada, no datos)")
+    return out
+
+
 def parse_segment(seg):
     raw=seg.strip()
     if not raw: return None

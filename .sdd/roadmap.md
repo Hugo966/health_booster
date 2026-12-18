@@ -303,7 +303,31 @@ grandes y están sin refinar a propósito.
 
 ### RM-22: La app deja de reclamar formularios
 
-- **Status:** ready
+- **Status:** done — 2026-12-18
+- **Decidido por el usuario** al entregarlo: los formularios AM/PM **se siguen viendo, sin
+  alarma** (estado nuevo `opcional`, gris, "Último hace N días"), no desaparecen; y **la luz
+  del peso sigue avisando** igual que antes, porque es el único dato que no mide ningún
+  aparato y sin pesadas el panel de peso se queda sin sus cuatro ventanas de ritmo.
+- **Eran CUATRO sitios, no tres.** El item nombraba `huecos.estado()`, el parte y el panel;
+  faltaba el **prompt** (`personalidad.py`), que le decía a Jarvis "si ves que le falta algún
+  formulario, suéltaselo cuando venga a cuento". Sin tocarlo, Jarvis habría seguido
+  reclamándolos aunque el parte ya no los nombrara. El panel, en cambio, **no hizo falta
+  tocarlo apenas**: pinta una luz por cada fuente que le manda el backend, así que solo
+  necesitó la entrada del color nuevo (sin ella el punto se quedaba sin color).
+- **El estado `opcional` no tiñe el semáforo porque `_color` y `flojas` solo miran
+  falta/pendiente/aviso**, así que no hubo que tocar ninguna de las dos. `test_formularios.py`
+  fija esa invariante: si alguien añadiera `opcional` a `_color`, la app volvería a abrirse
+  en ámbar permanente por no haber rellenado un extra. Verificado que la prueba falla al
+  hacerlo.
+- **Se quitó también el `pendiente` del AM de hoy** ("todavía no es la hora"): existía solo
+  para pedirlo, y pedirlo es lo que se deja de hacer.
+- **Queda una luz en rojo, y es de otra cosa:** la del RPE de sesión, por el 2026-12-15, que
+  no tiene RPE **en ninguna de las dos fuentes**. Eso sí es un dato que falta de verdad —esa
+  sesión tiene 16 series y no suma carga—, así que se deja encendida. **Lo que sí conviene
+  revisar es el NIVEL**: hoy es `falta`, o sea rojo, el mismo nivel que el keep sin volcar o
+  una pestaña del plan sin enrutar, y esos dos pierden datos de forma irrecuperable mientras
+  que un RPE se puede escribir después. Con 3 de cada 11 sesiones sin RPE en las dos fuentes,
+  esa luz se encenderá a menudo. Apuntado como **RM-31**.
 - **Kind:** change
 - **Outcome:** El usuario abre la app y solo se le avisa de lo que de verdad está roto: un
   formulario sin rellenar deja de contar como hueco.
@@ -335,7 +359,46 @@ grandes y están sin refinar a propósito.
 
 ### RM-26: Decidir la fórmula del readiness objetivo
 
-- **Status:** ready
+- **Status:** done — 2026-12-18
+- **LA DECISIÓN: no es un número, son DOS.** Lo decidió el usuario tras ver la medición, y la
+  razón es medible: **las señales de sueño y las autonómicas no están correlacionadas entre sí
+  (r = +0,15)**, así que promediarlas en una sola puntuación las cancela. Eso fue literalmente
+  lo que pasó en el primer intento: la media de las cuatro señales daba r = 0,27 con cómo se
+  sentía, PEOR que el sueño solo (0,44).
+  1. **`descanso`** — del SUEÑO. Predice cómo se va a encontrar hoy: **r = +0,50** con
+     `sensacion_am`.
+  2. **`recuperacion`** — de HRV + FC de reposo. Mide el estado autonómico: **r = −0,38** con
+     el alcohol, y **−0,06** con cómo se siente.
+- **La fórmula, exacta:**
+  - Cada señal se convierte en **z robusto contra su propia línea base**: mediana y MAD
+    móviles de **60 días** (`min_periods=14`), z = (x − mediana) / (1,4826 × MAD).
+  - `descanso` = z(horas de sueño). `recuperacion` = media de z(HRV) y **−**z(FC reposo)
+    (menos pulso es mejor), **exigiendo las dos** — ser estricto no cuesta ni un día (173 → 173).
+  - A 0-100: **50 + 50 × tanh(z / 2)**, centrado en 50 = su propia normalidad. No divide entre
+    9 como el viejo (NC-005): no es una escala de formulario, es desviación de su línea base.
+  - **En CRUDO, sin suavizar** (decisión del usuario). Salta ~18 puntos de un día a otro y eso
+    no es ruido: su sueño varía de verdad. Suavizar a 7 días lo dejaba tan plano como el viejo
+    pero bajaba la correlación de 0,41 a 0,30.
+  - **Señal ausente = puntuación ausente**, no se rellena con las demás (PR-001).
+  - El HRV se **recorta a 15-150** antes de nada: el 2026-09-14 marca 255, que no es
+    fisiológico. Sin recorte, un artefacto así tuerce la línea base durante 60 días.
+- **Lo que la medición DESMINTIÓ, y conviene no volver a suponerlo:** el item daba por hecho
+  que entraban las cuatro señales en una fórmula. Y de paso, lo contrario también era falso:
+  **el HRV NO es ruido**. Detecta el alcohol con r = −0,42 y la FC de reposo con +0,49, que es
+  fisiología de manual, con n ≈ 147. El sensor funciona y el pipeline está bien alineado
+  (comprobado desplazando ±2 días: el sueño pica en el día 0 con 0,53 y cae a ~0 en ±1).
+  Lo que NO hace el HRV es predecir cómo se siente, y eso es un hallazgo sobre ÉL, no sobre el
+  aparato: su estado autonómico y su sensación subjetiva son cosas distintas.
+- **Descartado con números, para no volver a mirarlo:** `sleepScore` dice lo mismo que las
+  horas de sueño (r = 0,83 entre sí) y añadirlo empeora un poco (0,41 → 0,38), así que no
+  entra. `sleepQuality` —el campo que el item señalaba como desaprovechado— solo toma **3
+  valores** (2, 3 y 4) en 121 días: es una escala gruesa, no un score. `atlLoad` y `ctlLoad`
+  siguen descartados (11 y 1 día de cada 28).
+- **Cobertura, que era el problema:** las dos puntuaciones salen **28/28 días** de los últimos
+  28, frente a los **9/28** del readiness de formularios.
+- Sigue en pie lo decidido el 2026-12-17: se recalcula el histórico hacia atrás, el viejo se
+  conserva en su columna, y en el panel va el nuevo grande con el viejo al lado. Eso lo
+  ESCRIBE RM-27.
 - **Kind:** decision
 - **Outcome:** Queda fijada la fórmula del readiness que sale de la pulsera: qué señales
   entran, contra qué línea base se comparan, cómo se normaliza a 0-100 y qué pasa cuando falta
@@ -377,7 +440,43 @@ grandes y están sin refinar a propósito.
 
 ### RM-27: El readiness de la pulsera, en el panel
 
-- **Status:** candidate
+- **Status:** done — 2026-12-18
+- **Entregado:** `descanso` y `recuperacion` se calculan en `status_pipeline.consolidate()`
+  con la fórmula de RM-26, el panel pinta `descanso` en el gauge grande con las otras dos
+  puntuaciones al lado, y el parte de Jarvis lleva las tres diciendo qué mide cada una.
+- **Hubo que añadir una banda de color nueva, y no es cosmético.** Los cortes del readiness
+  viejo son 40/65, calibrados para una serie de mediana 72. Las puntuaciones de la pulsera
+  tienen **mediana 50 por construcción** (50 = su normalidad), así que con esos cortes el
+  22 % de sus días saldría en ROJO y el 47 % en ámbar siendo días corrientes — y Jarvis
+  diría que está tocado un día normal, contradiciendo al panel. `bandaPulsera` (30/70, que
+  es z ≈ ∓0,6) deja 15 % bajo, 62 % normal, 23 % alto. EP-004: el espejo está en
+  `briefing._banda_pulsera`, y si se mueve uno se mueve el otro.
+- **Dos fallos que encontró la prueba al escribirla, los dos mudos:**
+  1. Poniéndole `min_periods` a la mediana Y al MAD, la serie de desviaciones heredaba el
+     calentamiento de la primera y `minimo=14` acababa exigiendo **27 días**: la puntuación
+     tardaba el doble en aparecer de lo que decía el parámetro. Ahora el mínimo se aplica al
+     final, sobre los días que de verdad hay en la ventana.
+  2. Una señal que la hoja no tiene tiraba el consolidado ENTERO (`pd.to_numeric(None)`
+     devuelve un escalar, no una serie), o sea que una columna que Intervals dejara de
+     mandar se llevaba por delante `derived_diario` completo.
+- **`sleepQuality` NO se lee, al contrario de lo que pedían los boundaries**: RM-26 lo midió
+  y solo toma 3 valores (2, 3 y 4) en 121 días. Añadir una columna a la hoja para un campo
+  descartado con números es trabajo que habría que deshacer.
+- **Ojo con "recalcular el histórico hacia atrás": la hoja no tiene con qué.** Medido al
+  entregarlo: `derived_diario` no tiene datos de pulsera **antes del 2026-08-20** (faltan
+  junio, julio y medio agosto), porque el pipeline solo pide 120 días. Las puntuaciones
+  nuevas salen 108/188 días por eso, no por la fórmula. Para recalcular de verdad todo el
+  histórico hay que correr el pipeline con `--since` más atrás **una vez**. Apuntado como
+  RM-32.
+- **Lo que de verdad se arregla:** las dos puntuaciones salen **28/28 y 27/28** de los
+  últimos 28 días, frente a los **9/28** del readiness de formularios.
+- **Ojo, el outcome cambia:** RM-26 decidió que **no es un número, son DOS** (`descanso` y
+  `recuperacion`), porque miden cosas que no están correlacionadas (r = +0,15) y promediarlas
+  las cancela. Lo que se pinta son dos puntuaciones, no una. La fórmula exacta, los umbrales
+  y lo que se descartó están cerrados en RM-26: **aquí no se vuelve a decidir nada de eso**.
+- **Y hay que decir qué es cada una, o se leerán mal**: `descanso` predice cómo se encontrará
+  hoy; `recuperacion` detecta alcohol y carga, cosas que él no nota. Un usuario que vea
+  "recuperación 30" un día que se siente bien tiene que poder entender que no es un fallo.
 - **Kind:** change
 - **Outcome:** El usuario ve su readiness todos los días que la pulsera haya subido datos,
   con el nuevo en grande y el viejo al lado para poder compararlos.
@@ -408,7 +507,36 @@ grandes y están sin refinar a propósito.
 
 ### RM-24: La capa subjetiva de los días de entreno
 
-- **Status:** ready
+- **Status:** done — 2026-12-18
+- **Entregado:** `dolor_pico`, `estres_previo` y `motivacion` entran en `derived_diario`
+  desde el cuestionario del Excel. **39 días** del 2026-06-15 al 2026-09-30 (dolor 1–7,5;
+  estrés 1–6; motivación 3–8,5). Jarvis los ve y el prompt le dice en qué escala van (0-10,
+  distinta de las de `ESQUEMA`) y que el dolor se escribe DESPUÉS de entrenar y los otros
+  dos ANTES.
+- **El guardarraíl de la plantilla funciona, y se detecta por lo que lo delata de verdad:**
+  que la respuesta se REPITA idéntica semana tras semana, no por sus valores concretos (hoy
+  son `estrés 1` / `motivación 8`; mañana serán otros). Umbral: 3 pestañas. Cazó
+  exactamente las cinco de Build II que avisaba el item, ni una más.
+- **Y apareció una segunda trampa que NO estaba prevista, de la misma familia.** En
+  `Offseason S4`, fila 57, la misma columna G lleva el comentario del atleta
+  `Dolor abdomen, agujetas XXL`, y a su lado los números de unas series. Casando la etiqueta
+  por el principio, ese comentario entraba como **cuatro días de dolor con valores 4, 0, 4 y
+  0**: datos de salud inventados, sin ningún error. Se vio porque el total salía 59 en vez de
+  39 y había una fecha **en el futuro** (2026-12-20). Dos cierres, que cazan cosas distintas:
+  la etiqueta se exige ENTERA, y por debajo de la primera cabecera `Sesión N` ya no se mira
+  —ahí no está el cuadro, están las series—.
+- **El fechado está comprobado, no supuesto.** El Excel no trae fechas: el cuadro va por día
+  de la semana y la fecha sale del lunes de esa semana de plan, deducido del keep. Eso solo
+  vale si una semana de plan cabe en una natural, y **0 de las 26 de su histórico se salen**
+  (medido). La que se saliera se deja fuera con un aviso en vez de colgar sus días del lunes
+  equivocado.
+- **Va en una tabla propia, no en `entreno_sesion`**, porque **2 de los 39 días no son días
+  de entreno** (2026-07-09 y 2026-07-20). Colgándolo de las sesiones se habrían perdido, y
+  son datos que él escribió. Por eso `bienestar` entra también en la `base` de
+  `consolidate`, no solo en el merge: sin eso no tendrían fila donde aterrizar.
+- **`HORAS DE SUEÑO` se ignora a propósito**, como decían los boundaries: la mide el reloj y
+  mucho mejor, y dos columnas de sueño con nombres parecidos acaban en que se grafica la
+  mala.
 - **Kind:** change
 - **Outcome:** El usuario puede ver, y el asistente decir, el dolor pico, el estrés previo y
   la motivación de un día de entreno sin haber rellenado ningún formulario.
@@ -845,3 +973,28 @@ prioridades del usuario.
   bien; degradar en silencio es lo que costó cuatro rondas descubrir.
 - **Nota:** el dueño decidió el 2026-12-18 no tocarlo entonces, porque su VM tiene la clave
   puesta y el sistema funciona. Esto es para cuando toque, no urgente.
+
+### RM-32: Traerse el histórico de pulsera que falta
+
+- **Kind:** change
+- **Qué pasa:** `derived_diario` no tiene HRV, FC de reposo ni sueño **antes del
+  2026-08-20** — faltan junio, julio y medio agosto. El pipeline pide 120 días por defecto,
+  así que esos meses nunca se rellenaron y cada pasada los deja igual.
+- **Por qué importa ahora:** RM-26 decidió recalcular el readiness hacia atrás sobre todo el
+  histórico, y hacia atrás no hay nada que recalcular. Las puntuaciones nuevas salen 108 de
+  188 días por esto, no por la fórmula. Y como la línea base es móvil de 60 días, el hueco
+  también retrasa el arranque de las puntuaciones después de él.
+- **Status:** done — 2026-12-18
+- **Correr el pipeline una vez NO servía, y esa nota estaba mal.** `write_tab` hace
+  `ws.clear()` antes de escribir, así que `objetivo` **es** la ventana: el siguiente cron,
+  con sus 120 días por defecto, habría vuelto a borrar junio-agosto una hora después. Lo que
+  había que cambiar era el plazo por defecto, no hacer una pasada especial.
+- **Lo entregado:** `DIAS_INTERVALS = 730` (antes 120). Medido: pedir dos años cuesta
+  **0,1 s más** —es una sola petición por rango, no una por día— y pasa de **119 días con
+  HRV a 344**. De paso se vio que su histórico de Intervals empieza el **2025-12-25**, casi
+  un año antes de lo que tenía la hoja.
+- **La lección, que es la que vale para la próxima:** una tabla que se reescribe entera cada
+  pasada no tiene "ventana de consulta" — el plazo que se pide ES lo que existe. Queda dicho
+  en el comentario de `DIAS_INTERVALS` para que nadie lo baje pensando que solo ahorra una
+  llamada.
+- **Origin:** salió al entregar RM-27 (2026-12-18).

@@ -149,3 +149,19 @@ assert f.precarga("pm", "2026-11-16", {}) == {}   # no entrenó: no hay fila
 assert f.precarga("am", "2026-11-18", {}) == {}   # el AM no tiene ese campo
 
 print("OK precarga")
+
+# --- un formulario sin rellenar NO tiñe el semáforo --------------------------
+# Desde RM-22 (2026-12-18) los formularios son opcionales: el estado `opcional` existe para
+# que se siga VIENDO cuánto hace del último sin que eso cuente como hueco. Lo que se vigila
+# aquí es que ese estado no se cuele entre los que dan color — si alguien lo añadiera a
+# `_color`, la app volvería a abrirse en ámbar permanente por no haber rellenado un extra,
+# que es justo lo que llevó a dejar de rellenarlos.
+import huecos as h
+
+assert h._color(["opcional"]) == "verde"
+assert h._color(["ok", "opcional", "opcional"]) == "verde"
+# Y lo que SÍ está roto sigue mandando: el keep sin volcar o una pestaña sin enrutar.
+assert h._color(["opcional", "falta"]) == "rojo"
+assert h._color(["opcional", "aviso"]) == "ambar"
+
+print("OK semáforo")

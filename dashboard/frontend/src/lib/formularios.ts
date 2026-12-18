@@ -29,7 +29,9 @@ export type Esquema = {
 
 export type Fuente = {
   etiqueta: string;
-  estado: "ok" | "pendiente" | "falta" | "aviso" | "no_disponible";
+  // `opcional`: la fuente está al día o no, pero no tenerla NO es un fallo (los
+  // formularios AM y PM desde RM-22). Se pinta en gris y no tiñe el semáforo.
+  estado: "ok" | "pendiente" | "falta" | "aviso" | "no_disponible" | "opcional";
   detalle: string;
   faltan?: string[];
   ultima?: string | null;

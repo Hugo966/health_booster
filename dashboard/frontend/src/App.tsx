@@ -120,13 +120,18 @@ export default function App() {
     [data, start],
   );
 
-  const readinessTodo = useMemo(
-    () =>
-      (data?.derived_diario ?? [])
-        .map((r) => ({ fecha: String(r.fecha), v: num(r.readiness) }))
-        .filter((x): x is { fecha: string; v: number } => x.v !== null),
-    [data],
-  );
+  // El número grande es `descanso` (sueño), que es el que predice cómo se va a encontrar
+  // hoy (RM-26/RM-27). `recuperacion` y el readiness viejo de formularios van al lado:
+  // miden cosas distintas y NO están correlacionados, así que promediarlos los cancelaría.
+  const serie = (clave: string) =>
+    (data?.derived_diario ?? [])
+      .map((r) => ({ fecha: String(r.fecha), v: num(r[clave]) }))
+      .filter((x): x is { fecha: string; v: number } => x.v !== null);
+  const readinessTodo = useMemo(() => serie("descanso"), [data]);
+  const ultimo = (clave: string) => {
+    const s = serie(clave);
+    return s.length ? s[s.length - 1].v : null;
+  };
   const hoy = readinessTodo[readinessTodo.length - 1] ?? null;
   // Media de los 7 días PREVIOS, sin incluir el de hoy: si no, el propio valor
   // amortigua su delta contra sí mismo.
@@ -260,6 +265,17 @@ export default function App() {
               value={hoy?.v ?? null}
               base7={base7}
               fecha={hoy?.fecha ?? null}
+              titulo="Descanso"
+              escalaPulsera
+              extras={[
+                { etiqueta: "Recuperación", valor: ultimo("recuperacion"),
+                  ayuda: "HRV y frecuencia cardíaca en reposo, comparados con tu línea base. "
+                       + "Mide tu estado autonómico: detecta el alcohol y la carga acumulada. "
+                       + "No tiene por qué coincidir con cómo te sientes — son cosas distintas." },
+                { etiqueta: "Subjetivo", valor: ultimo("readiness"),
+                  ayuda: "El readiness de los formularios AM y PM, que son opcionales. "
+                       + "Se conserva para poder compararlo con las puntuaciones de la pulsera." },
+              ]}
               onExpand={abrir("readiness")}
             />
           </div>

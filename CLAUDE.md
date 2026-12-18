@@ -231,6 +231,23 @@ canal de sincronización, así que:
   filas con los campos a `None`, es que el reloj aún no ha subido; el campo `updated` dice
   cuándo llegó de verdad. Reejecutar el pipeline más tarde lo alinea. No diagnostiques
   "sincronización rota" a partir de una consulta puntual — pasó el 2026-07-20 y era falso.
+- **El readiness son TRES números y no se promedian** (2026-12-18, RM-26/RM-27).
+  `descanso` (del sueño) y `recuperacion` (HRV + FC de reposo) salen de la pulsera;
+  `readiness` es el viejo, el de los formularios, y se conserva. Son tres porque **están
+  medidos y no dicen lo mismo**: el sueño predice cómo se va a encontrar (r = +0,50 con
+  `sensacion_am`) y lo autonómico detecta el alcohol (r = −0,38) pero no cómo se siente
+  (−0,06). Entre ellos r = +0,15, o sea que **promediarlos los cancela** — se probó: la
+  media de las cuatro señales daba 0,27, peor que el sueño solo. El HRV **no es ruido**,
+  que fue la primera conclusión y era falsa: detecta el alcohol con −0,42 y es fisiología
+  de manual. Lo que no hace es predecir cómo se siente él.
+  La fórmula: z robusto (mediana y MAD móviles de **60 días**, ventana en DÍAS no en filas)
+  llevado a 0-100 con `50 + 50·tanh(z/2)`. **50 es SU normalidad**, no un aprobado, y por
+  eso las bandas de color son otras (`bandaPulsera`, 30/70, espejo en
+  `briefing._banda_pulsera`): con las del viejo (40/65) el 22 % de sus días saldría en rojo
+  siendo corrientes. El HRV se recorta a **15-150** antes de nada — el 2026-09-14 marcó 255
+  y sin recortarlo tuerce la línea base dos meses. Falta una señal → no hay puntuación, no
+  se rellena con la otra. `sleepQuality` se descartó con números (3 valores en 121 días) y
+  `sleepScore` también (dice lo mismo que las horas, r = 0,83 entre sí).
 - **Las escalas de los formularios NO son 1-10.** Lo dice la pestaña "Léeme" de la hoja:
   bipolares (sueño, sensación, ánimo, energía) **1-9** con 5=normal y 9=mejor; unipolares
   (estrés, molestias) **0-9** con 0=nada; alcohol 0-27; `rpd_sesion` 0-10. `readiness`
@@ -320,6 +337,24 @@ canal de sincronización, así que:
   en blanco ya NO significa "no hay dato"): `chat._tool_dia`, donde un PM relleno a medias
   borraba el valor del Excel y Jarvis decía que no había carga mientras el panel la
   pintaba, y el semáforo de `huecos.py`, que reclamaba días que ya la tenían.
+- **El cuestionario de bienestar del Excel es lo subjetivo que SÍ se sigue rellenando**
+  (2026-12-18, RM-24). Arriba de cada pestaña del plan, el entrenador deja un cuadro con las
+  etiquetas en la **columna G** y los siete días de lunes a domingo en las **H-N**; de ahí
+  salen `dolor_pico`, `estres_previo` y `motivacion` (escala 0-10, distinta de las de
+  `ESQUEMA`; el dolor lo escribe DESPUÉS de entrenar y los otros dos ANTES). 39 días, de
+  junio a septiembre. `HORAS DE SUEÑO` se ignora: la mide el reloj.
+  **Dos trampas, las dos de "devuelve un dato en vez de un error":** al duplicar una pestaña
+  el cuadro se copia con las respuestas de la anterior dentro (cinco semanas de Build II con
+  `estrés 1` y `motivación 8` idénticos), y se descarta por **repetirse igual en 3+ semanas**,
+  no por sus valores — un estado de ánimo no se repite clavado cinco veces. Y la MISMA
+  columna G lleva, más abajo, el comentario del atleta: `Dolor abdomen, agujetas XXL` entraba
+  como cuatro días de dolor 4/0/4/0 por casar la etiqueta por el principio. Por eso la
+  etiqueta se exige entera Y no se mira por debajo de la primera cabecera `Sesión N`.
+  **La fecha sale del keep**, no del Excel: el lunes de esa semana de plan. Vale porque 0 de
+  las 26 semanas del histórico cruzan dos semanas naturales — si alguna lo hiciera se deja
+  fuera con un aviso. Y va en tabla propia (`fechar_bienestar`, que entra en la `base` de
+  `consolidate`) porque **2 de los 39 días no son días de entreno** y colgándolo de
+  `entreno_sesion` se perderían.
 - **El keep vive en un documento de DRIVE (`KEEP_DOC_ID`), no en disco.** El fichero
   local (`KEEP_TXT`) es solo el respaldo de si Drive falla, y `entreno_pipeline.leer_keep`
   elige: con `KEEP_DOC_ID` baja el documento, sin él abre el fichero. Esto resolvió un
