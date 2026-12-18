@@ -468,22 +468,23 @@ Alta de etapa en el plan.
 
 ## 4. Calidad y verificación
 
-La suite completa del proyecto, hoy, son siete scripts y una compilación:
+La suite completa del proyecto se pasa con un comando:
 
 ```
-./venv/bin/python test_cafeina.py test_entreno.py test_formularios.py \
-    test_memoria.py test_meteo.py test_panorama.py test_vocabulario.py   # uno a uno
-node test_vad.cjs
-cd dashboard/frontend && npm run build            # tsc -b && vite build
+./probar.sh
 ```
+
+Descubre los `test_*.py` solos (no hay lista que mantener), pasa `test_vad.cjs` y el build
+del frontend, **no se para en el primero que falla** —interesa la lista entera— y sale con 1
+si falla cualquiera.
 
 - Las restricciones de la sección 2 tienen método de verificación identificable:
   NC-001 por `.gitignore` y revisión del diff; NC-004 por `test_vocabulario.py`; NC-005 y
   NC-006 por `test_formularios.py`; NC-003 por revisión; NC-007 y NC-008 solo por revisión.
-- **Hueco conocido y aceptado**: no hay CI, no hay lint ni comprobador de tipos en Python,
-  y los scripts de prueba no tienen lanzador único, así que pasarlos depende de acordarse.
-  Es el principal hueco de verificación del proyecto (ver `architecture.md` §9.2). No
-  bloquea el inicio de SDD; se resuelve con un item de roadmap.
+- **Hueco conocido y aceptado**: no hay CI, ni lint, ni comprobador de tipos en Python
+  (ver `architecture.md` §9.2). Lo del lanzador único **se cerró el 2026-12-18** con
+  `probar.sh` (RM-02): era el principal hueco de verificación, porque pasar la suite
+  dependía de acordarse de ocho cosas sueltas. Falta CI, que es RM-07.
 - La verificación es proporcionada al riesgo: lo que toca datos de salud, formularios o
   dinero (coste de API) se prueba; lo cosmético se verifica mirando.
 - Donde no hay comprobación automática posible —si una voz suena irónica, si una muletilla

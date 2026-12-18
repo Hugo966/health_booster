@@ -111,7 +111,13 @@ grandes y están sin refinar a propósito.
 
 ### RM-02: Un solo comando pasa toda la suite
 
-- **Status:** ready
+- **Status:** done — 2026-12-18, `probar.sh`
+- **Resultado:** un comando pasa las 9 pruebas de Python, la del VAD y el build. **Descubre
+  los `test_*.py` solos**, así que no hay lista que mantener: listarlos a mano fue justo
+  como `test_entorno.py` se quedó fuera de la suite el mismo día que se añadió. No se para
+  en el primero que falla (interesa la lista entera) y sale con 1 si falla cualquiera,
+  comprobado metiendo una prueba rota a propósito. `stack.yaml` y `constitution.md` §4
+  apuntan ya al lanzador en vez de enumerar.
 - **Kind:** change
 - **Outcome:** El desarrollador pasa todas las comprobaciones del proyecto con un comando y
   ve si alguna falla.
@@ -133,7 +139,15 @@ grandes y están sin refinar a propósito.
 
 ### RM-03: Arrastrar el HRV y el sueño de ayer por fecha, no por filas
 
-- **Status:** ready
+- **Status:** done — 2026-12-18
+- **Resultado:** el desplazamiento por fecha se extrajo a `status_pipeline.de_ayer()`, que
+  usan ya las tres columnas (`cafeina_ayer_mg`, `hrv_ayer`, `sueno_horas_ayer`) en vez de
+  estar escrito una vez y copiado cero. No queda ningún `shift(1)` en el pipeline.
+- **Cómo se sabe que arregla algo:** `test_de_ayer.py` se pasó contra la implementación
+  vieja y **falla** («el hueco de dos días se rellenó con 60.0»). Una prueba que pasa antes
+  y después no demuestra nada.
+- **Sin migración:** el pipeline reconstruye `derived_diario` entero en cada pasada, así
+  que las dos columnas se recalculan solas en la siguiente hora.
 - **Kind:** change
 - **Outcome:** `hrv_ayer` y `sueno_horas_ayer` traen el dato del día natural anterior, y con
   un hueco de días no cuelgan el dato de un día a la noche de otro.

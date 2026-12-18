@@ -392,25 +392,34 @@ def tiempo_en_cama(acostarse, despertar):
     h = (d - a) / 60.0
     return round(h, 2) if 0 < h <= 16 else None   # fuera de rango = dato mal metido
 
+def de_ayer(df, columna):
+    """El valor que esa columna tenía el día natural ANTERIOR, alineado con `df`.
+
+    Por FECHA y no con `shift(1)`, que desplaza por FILAS: `derived_diario` solo tiene los
+    días CON datos, así que sobre filas un hueco de dos días le cuelga el dato del martes a
+    la noche del jueves. No da error —da una correlación falsa—, que es exactamente el
+    fallo característico de este proyecto.
+    """
+    f = pd.to_datetime(df["fecha"], errors="coerce")
+    valores = pd.Series(df[columna].values, index=f)
+    # Fechas ilegibles o repetidas romperían el map; en `consolidate` no las hay (se
+    # deduplica antes), pero estas funciones se usan sueltas desde los tests.
+    valores = valores[~valores.index.isna()]
+    valores = valores[~valores.index.duplicated(keep="last")]
+    return pd.Series((f - pd.Timedelta(days=1)).map(valores).values, index=df.index)
+
+
 def cafeina_de_ayer(df):
     """La cafeína que explica el sueño de una noche es la del día ANTERIOR.
 
     Desde el 2026-11-11 solo se apunta el día que se la toma (formulario PM), así que la
     columna que el panel de Correlaciones cruza con el sueño se calcula aquí en vez de
-    preguntarse. Se desplaza por FECHA NATURAL y no con `shift(1)` como `hrv_ayer`:
-    `derived_diario` solo tiene los días con datos, y un hueco de dos días le colgaría el
-    cafeína del martes a la noche del jueves. Donde no hay PM del día anterior manda el
-    histórico del formulario AM, que es donde se preguntaba hasta esa fecha.
+    preguntarse. Donde no hay PM del día anterior manda el histórico del formulario AM, que
+    es donde se preguntaba hasta esa fecha.
     """
     if "cafeina_hoy_mg" not in df:
         return df["cafeina_ayer_mg"] if "cafeina_ayer_mg" in df else None
-    f = pd.to_datetime(df["fecha"], errors="coerce")
-    tomada = pd.Series(df["cafeina_hoy_mg"].values, index=f)
-    # Fechas ilegibles o repetidas romperían el map; en `consolidate` no las hay (se
-    # deduplica antes), pero la función se usa suelta desde el test.
-    tomada = tomada[~tomada.index.isna()]
-    tomada = tomada[~tomada.index.duplicated(keep="last")]
-    ayer = pd.Series((f - pd.Timedelta(days=1)).map(tomada).values, index=df.index)
+    ayer = de_ayer(df, "cafeina_hoy_mg")
     return ayer.fillna(df["cafeina_ayer_mg"]) if "cafeina_ayer_mg" in df else ayer
 
 
@@ -503,8 +512,10 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
 
     # lags y carga
     df["cafeina_ayer_mg"] = cafeina_de_ayer(df)
-    df["hrv_ayer"] = df["hrv_rmssd"].shift(1) if "hrv_rmssd" in df else None
-    df["sueno_horas_ayer"] = df["sueno_horas"].shift(1) if "sueno_horas" in df else None
+    # Las dos por FECHA, igual que la cafeína: con `shift(1)` arrastraban el mismo defecto
+    # —un hueco de días colgaba el dato al día equivocado— y nadie se enteraba.
+    df["hrv_ayer"] = de_ayer(df, "hrv_rmssd") if "hrv_rmssd" in df else None
+    df["sueno_horas_ayer"] = de_ayer(df, "sueno_horas") if "sueno_horas" in df else None
     if "sRPE" in df:
         df["sRPE_7d"]  = df["sRPE"].rolling(7,  min_periods=1).sum()
         df["sRPE_28d"] = df["sRPE"].rolling(28, min_periods=1).sum()

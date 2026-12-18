@@ -414,9 +414,9 @@ commands:
     - "python -m venv venv && ./venv/bin/pip install -r requirements.txt"
     - "cd dashboard/frontend && npm install"
   test:
-    # No hay lanzador único: es un hueco conocido (ver constitution.md §4).
-    - "for t in test_cafeina test_entorno test_entreno test_formularios test_memoria test_meteo test_panorama test_vocabulario; do ./venv/bin/python $t.py || break; done"
-    - "node test_vad.cjs"
+    # Las pruebas NO se listan aquí a mano: el lanzador las descubre con test_*.py. Listarlas
+    # fue justo como `test_entorno.py` se quedó fuera de la suite el día que se añadió.
+    - "./probar.sh"
   check:
     # `tsc -b` dentro del build es la única comprobación estática que hay.
     - "cd dashboard/frontend && npm run build"
