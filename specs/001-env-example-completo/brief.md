@@ -2,7 +2,10 @@
 artifact: brief
 feature: F001
 status: approved
-version: 2
+version: 3
+# La 3 (2026-12-18) pasa ASM-03 a Refuted. Era la raíz: el diseño, el plan y los
+# requisitos copiaban de aquí, y arreglarlos a ellos sin subir hasta el brief dejaba el
+# hecho falso listo para volver a bajar.
 upstream: []
 approved: 2026-12-17          # aprobado en la versión 1 (H-01). La 2 solo registra las
                               # respuestas del usuario a Q-01..Q-04 en §7 y §8: no cambia el
@@ -233,12 +236,17 @@ documentarla, hay una comprobación ejecutable que falla.
 
 ### ASM-03: `JARVIS_PROVEEDOR` decide qué variables son obligatorias de verdad
 
-- **Base:** `ANTHROPIC_API_KEY` se lee con `os.environ[...]`, que revienta si falta, pero
-  solo se ejecuta cuando el proveedor es `anthropic`. Con `ollama` no hace falta.
-- **Default:** la plantilla dice «obligatoria **si** `JARVIS_PROVEEDOR=anthropic`», no
-  «obligatoria» a secas.
-- **Impacto si es falsa:** ninguno material; es precisión en el comentario.
-- **Estado:** Confirmed (está en el código y la plantilla ya lo insinúa).
+- **Base:** se creía que `ANTHROPIC_API_KEY` solo se ejecuta cuando el proveedor es
+  `anthropic`. **Es falso**, medido el 2026-12-18: el enrutado rápido la usa en CADA mensaje
+  sin mirar `JARVIS_PROVEEDOR` (`main.py:267` → `chat.py:592`).
+- **Qué dice la plantilla ahora:** que hace falta siempre, también con `ollama`, y que ahí
+  no revienta sino que degrada en silencio — sin muletilla y sin el atajo de las cortas,
+  porque un `except` se traga el fallo (`chat.py:626`).
+- **Impacto de haberla dado por buena:** no era «precisión en el comentario». Mandaba a
+  quien montara el proyecto a no poner una clave que necesita, y el sistema no se queja.
+- **Estado:** **Refuted** el 2026-12-18 (H-06). Esta asunción es de donde colgaban las
+  copias del diseño, del plan y de los requisitos: las rondas 2 y 3 persiguieron la frase
+  en los tres sin subir hasta aquí, y por eso volvía a aparecer.
 
 ### ASM-04: El respaldo de la memoria sigue vivo
 

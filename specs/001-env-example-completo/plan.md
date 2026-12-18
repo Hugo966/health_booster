@@ -2,9 +2,10 @@
 artifact: plan
 feature: F001
 status: checked
-version: 5
+version: 6
+# La 6 (2026-12-18) solo apunta upstream a las versiones vivas.
 # La 5 (2026-12-18) arrastra la misma corrección de ANTHROPIC_API_KEY.
-upstream: [design.md@4, requirements.md@2]
+upstream: [design.md@7, requirements.md@5]
 ---
 
 # Plan: Completar `.env.example`

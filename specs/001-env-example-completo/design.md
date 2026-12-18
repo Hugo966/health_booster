@@ -2,11 +2,13 @@
 artifact: design
 feature: F001
 status: approved
-version: 6
+version: 7
+# La 7 (2026-12-18) pone §5.2 al día con la plantilla en tres filas (ELEVENLABS_API_KEY,
+# ELEVENLABS_MODELO_RAPIDO y JARVIS_MULETILLAS) y apunta upstream a las versiones vivas.
 # La 6 (2026-12-18) corrige §5.2: la fila de ANTHROPIC_API_KEY seguía afirmando el hecho
 # que requirements.md@4 marcó refutado. Es la tabla de la que Build copia sin volver a
 # deducir, así que dejarla mal reinyecta el fallo en la siguiente pasada.
-upstream: [brief.md@2, requirements.md@3]
+upstream: [brief.md@3, requirements.md@5]
 # La 5 solo pone al día §5.2: el default de JARVIS_SESION dejó de ser un nombre de sesión
 # fijo cuando el escuchador pasó a montarlo como base + fecha (main, 1033957). La plantilla
 # ya decía lo correcto porque T-02 siguió al código; lo que iba atrasado era la tabla de
@@ -303,13 +305,13 @@ volver a deducirlos; cualquier cosa que no esté aquí se mira en el código, no
 | `GROQ_ESFUERZO` | `rapido.py` | Opcional (default vacío) | No se manda el parámetro |
 | `GROQ_TIMEOUT_MS` | `rapido.py` | Con default: `3000` | Se usan 3 s |
 | `GROQ_URL` | `rapido.py` | Con default: `https://api.groq.com/openai/v1` | Se usa esa |
-| `ELEVENLABS_API_KEY` | `servidor_voz.py` | Obligatoria para la voz | El servicio arranca, pero al sintetizar lanza `RuntimeError("sin ELEVENLABS_API_KEY")` (línea 93-94) |
+| `ELEVENLABS_API_KEY` | `servidor_voz.py` | Obligatoria para la voz de ElevenLabs | El servicio arranca; al sintetizar lanza `RuntimeError` (`:93-94`), `/voz` intenta el respaldo XTTS y, sin XTTS, devuelve 500 y el navegador lee con su propia voz |
 | `ELEVENLABS_VOICE_ID` | `servidor_voz.py` | Con default (el que está en el código, público desde hace meses) | Se usa esa voz |
 | `ELEVENLABS_MODELO` | `servidor_voz.py` | Con default: `eleven_v3` | Se usa v3 (expresivo, ~3,5 s) |
-| `ELEVENLABS_MODELO_RAPIDO` | `servidor_voz.py` | Con default: `eleven_flash_v2_5` | Se usa Flash para las muletillas (~0,8 s) |
+| `ELEVENLABS_MODELO_RAPIDO` | `servidor_voz.py` | Con default: `eleven_flash_v2_5` | Solo cuando se pide `rapido`; las muletillas se GENERAN sin él, o sea con v3 (`:270`) |
 | `ELEVENLABS_STABILITY` | `servidor_voz.py` | Con default: `0.0` | Preset Creative |
 | `ELEVENLABS_SPEED` | `servidor_voz.py` | Con default: `1.0` | Velocidad normal |
-| `JARVIS_MULETILLAS` | `servidor_voz.py` | Con default: una ruta de Windows | Busca las muletillas donde dice el default; si no están, no suenan |
+| `JARVIS_MULETILLAS` | `servidor_voz.py` | Con default: una ruta de Windows | El servicio crea la carpeta al arrancar y GENERA las que falten (`:257-274`), con log y recuento en `/salud`. Vacía es el primer arranque normal |
 | `JARVIS_XTTS_DIR` | `servidor_voz.py` **y** `servidor_xtts.py` | Con default: una ruta de Windows | Solo afecta al respaldo local de voz. **Para el servicio vivo el `.env` sí vale** (AC-03.2) |
 | `JARVIS_REF_AUDIO` | `servidor_voz.py` **y** `servidor_xtts.py` | Con default: una ruta de Windows | Igual |
 | `JARVIS_BUCKET` | `respaldar_memoria.py` | Opcional que degrada **en silencio-ish** | `(aviso) sin JARVIS_BUCKET en el .env; no se sube nada.` y **sale con 0**: el cron no se entera. Sin ella no hay respaldo de `jarvis.db`, que es donde están las conversaciones |
