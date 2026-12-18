@@ -8,7 +8,12 @@
 // Para cambiar qué cuenta como levantamiento de competición, edita COMPETICION.
 // Las variantes NUNCA se fusionan con su básico: Banca comp ≠ Banca 3ct ≠ Banca mid grip.
 
-export const COMPETICION = ["Sentadilla LB", "Banca comp", "Sumo dl"] as const;
+// OJO: estos nombres tienen que ser los que hay HOY en los datos, ya pasados por `ALIAS`.
+// `Sentadilla LB` y `Sumo dl` se quedaron aquí cuando el alias los renombró (2026-11-11), y
+// como no casaban con nada, su sentadilla y su peso muerto —dos de los tres levantamientos
+// que compite— caían en "Variantes" y Básicos enseñaba solo la banca. No dio ningún error:
+// enseñaba un gráfico correcto de un ejercicio en vez de tres.
+export const COMPETICION = ["Sentadilla low bar", "Banca comp", "Peso muerto sumo"] as const;
 
 export type Categoria = "basico" | "variante" | "accesorio";
 

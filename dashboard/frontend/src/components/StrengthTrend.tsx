@@ -510,10 +510,16 @@ export function StrengthExpanded({ todos, rango }: { todos: SetRow[]; rango: Set
         <div className="mb-1.5 text-[10px] uppercase tracking-[0.2em]" style={{ color: theme.muted }}>
           {modo === "grupos" ? "Grupo muscular (pincha para entrar)" : "Ejercicio"} · pasa el ratón por una línea para destacarla
         </div>
-        <Chips items={claves} activos={activos} onToggle={onClic} color={(k) => colorDe(k, ordenClaves)} resaltar={setActivo} />
+        {/* La lista de chips se limita en alto y hace scroll. Sin esto se come el gráfico:
+            en Variantes son 13 ejercicios de nombre largo ("Peso muerto sumo con pausa a la
+            altura de la rodilla"), que en el móvil ocupan DIEZ filas y dejan al gráfico una
+            tira de 90 px. En Básicos (1 chip) y Accesorios (7 cortos) no se notaba. */}
+        <div className="max-h-[22vh] overflow-y-auto sm:max-h-none sm:overflow-visible">
+          <Chips items={claves} activos={activos} onToggle={onClic} color={(k) => colorDe(k, ordenClaves)} resaltar={setActivo} />
+        </div>
       </div>
 
-      <div className="min-h-0 flex-1">
+      <div className="min-h-[260px] flex-1">
         <Grafico agg={agg} keys={activos} orden={ordenClaves} fmt={fmt} height="100%" activo={activo} setActivo={setActivo} pr={pr}
           onClave={modo === "grupos" ? (g) => { setGrupoSel(g); setActivo(null); } : undefined} />
       </div>
