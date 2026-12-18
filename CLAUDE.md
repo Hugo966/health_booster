@@ -214,13 +214,19 @@ canal de sincronización, así que:
   `no_hechos` (esta última con los NOMBRES, que es lo que Jarvis necesita decir).
 - **El pipeline reparsea el keep ENTERO cada hora, y está bien así.** Medido el
   2026-10-14: parsear las 806 líneas (1119 series) cuesta **0,07 s**; bajar el keep, 1,5 s;
-  y bajar el plan —27 pestañas, una petición cada una— **58,5 s**. Lo caro es hablar con
-  Google, no parsear, así que un parseo incremental ahorraría centésimas a cambio de
-  llevar estado de qué sesión cambió. Y reescribir las pestañas de cero es justo lo que
-  hace que Hugo pueda apuntar el entreno sucio y limpiarlo dos días después: a la hora
-  siguiente queda como él lo dejó, sin series fantasma ni PRs inventados. Si algún día
-  molestan esos 58 s, lo que hay que tocar es la lectura del plan (`values_batch_get`, una
-  petición en vez de 27), no el parser.
+  y bajar el plan, que eran 27 pestañas con una petición cada una, **58,5 s**. Lo caro es
+  hablar con Google, no parsear, así que un parseo incremental ahorraría centésimas a
+  cambio de llevar estado de qué sesión cambió. Y reescribir las pestañas de cero es justo
+  lo que hace que Hugo pueda apuntar el entreno sucio y limpiarlo dos días después: a la
+  hora siguiente queda como él lo dejó, sin series fantasma ni PRs inventados.
+  **Lo del plan ya está arreglado** (2026-12-18, RM-21): `drive_lookups` pide las columnas
+  A-D de las 40 pestañas en UNA llamada a `values_batch_get`, y el plan entero baja en
+  **4,9 s**. Se hizo al leer el RPE de sesión, que vive en la columna D: pedir una columna
+  más de una en una habría duplicado las peticiones. Dos cosas que importan de esa lectura:
+  **solo las pestañas de REJILLA** (una de gráfico no tiene celdas y hace fallar la
+  petición entera, llevándose el plan completo), y que al ser una sola petición **o están
+  todas o no está ninguna**, así que ya no hay pérdida parcial silenciosa que detectar
+  después — antes 2 de cada 7 lecturas devolvían el plan incompleto.
 - **Intervals llega con retraso, a veces de días, y NO es un fallo.** Si la API devuelve
   filas con los campos a `None`, es que el reloj aún no ha subido; el campo `updated` dice
   cuándo llegó de verdad. Reejecutar el pipeline más tarde lo alinea. No diagnostiques
@@ -296,6 +302,24 @@ canal de sincronización, así que:
   keep ni de en qué máquina esté. Comparado con `entreno_sesion` (que sí sale del keep)
   da los días que le falta escribir. Verificado el 2026-08-24: los 33 días con RPE puesto
   estaban todos en el keep, y ningún día del keep posterior a junio se quedaba sin RPE.
+- **El RPE de sesión tiene DOS fuentes, y GANA SIEMPRE EL EXCEL** (2026-12-18, RM-21). El
+  entrenador deja una fila `RPE EN LA SESIÓN (0-10)` en cada sesión del Excel y Hugo la
+  rellena; el valor está en la **columna D** (las A-C van combinadas) y la fila va DESPUÉS
+  de su cabecera `Sesión N`. Lo lee `entreno_pipeline.extract_rpe` y entra como
+  `rpd_sesion_excel`; `consolidate` lo pone en `rpd_sesion`, y el del formulario queda al
+  lado en `rpd_sesion_form` para poder ver de dónde salió cada número. **Esto se APARTA del
+  criterio de los dolores de sesión**, donde manda el formulario: la regla no es "manda el
+  formulario", es **manda la fuente que de verdad se rellena**, y aquí el formulario es
+  justo el que se abandonó. Medido al cambiarlo: de las sesiones apuntadas en el keep, las
+  que tienen carga pasan del 18 % al 73 % en los últimos 28 días y del 81 % al 96 % en todo
+  el histórico. **El Excel no trae fecha**: va indexado por (plan, bloque, semana, sesión) y
+  la fecha se la pone el keep, así que una sesión sin volcar al keep sigue sin tener carga.
+  La clave pasa por `ep.clave_rpe`, que canoniza los números porque el keep escribe `SEM07`
+  y el Excel `S7` — comparar los textos tal cual deja fuera esas semanas **sin dar error**.
+  Dos sitios donde esto obligó a tocar algo más, los dos por la misma razón (el formulario
+  en blanco ya NO significa "no hay dato"): `chat._tool_dia`, donde un PM relleno a medias
+  borraba el valor del Excel y Jarvis decía que no había carga mientras el panel la
+  pintaba, y el semáforo de `huecos.py`, que reclamaba días que ya la tenían.
 - **El keep vive en un documento de DRIVE (`KEEP_DOC_ID`), no en disco.** El fichero
   local (`KEEP_TXT`) es solo el respaldo de si Drive falla, y `entreno_pipeline.leer_keep`
   elige: con `KEEP_DOC_ID` baja el documento, sin él abre el fichero. Esto resolvió un

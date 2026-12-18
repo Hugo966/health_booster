@@ -225,7 +225,33 @@ grandes y están sin refinar a propósito.
 
 ### RM-21: La carga vuelve sin formulario
 
-- **Status:** ready
+- **Status:** done — 2026-12-18
+- **Resultado medido** (de las sesiones entrenadas y apuntadas en el keep, que son las que
+  pueden tener carga): últimos 28 días **2/11 → 8/11** (18 % → 73 %); últimos 60 días
+  21/30 → 27/30 (70 % → 90 %); histórico entero 81/100 → 96/100 (81 % → 96 %). Se leen 93
+  filas de RPE del Excel, de las que **88 cruzan** con una sesión fechada.
+- **Y la lectura del plan pasó de 58,5 s a 4,9 s**, que era el pendiente que `CLAUDE.md`
+  dejaba apuntado: una llamada a `values_batch_get` con las columnas A-D de las 40
+  pestañas, en vez de `col_values(1)` pestaña por pestaña. Dos cosas que hubo que cuidar:
+  filtrar las pestañas que no son de REJILLA (una de gráfico no tiene celdas y hace fallar
+  la petición entera) y comprobar que vuelven tantos rangos como pestañas se pidieron.
+- **Lo que faltaba no era un fallo de cruce, y se comprobó**: las 12 sesiones fechadas que
+  siguen sin RPE no están en el Excel tampoco. El join funciona; esos días no los rellenó
+  en ningún sitio.
+- **Dos consumidores había que tocarlos, y no estaban en el item.** Los dos por la misma
+  razón: con dos fuentes, **un formulario en blanco ya no significa "no hay dato"**.
+  1. `chat._tool_dia` deja que el formulario mande sobre lo derivado incluso cuando está
+     vacío (para que un campo recién borrado no conserve el valor viejo). Con el Excel
+     entrando, un PM relleno a medias **borraba** su valor: Jarvis contestaba que no había
+     carga mientras el panel la pintaba. Ahora el vacío de un formulario solo borra lo que
+     ese formulario es dueño de decir.
+  2. El semáforo de RPE de `huecos.py` miraba solo `wellness_pm`, así que reclamaba días
+     que ya tenían carga y decía de ellos "no cuentan para la carga" teniéndola. Esto NO es
+     adelantar RM-22: RM-22 decide qué reclama la app; esto solo deja de afirmar algo falso.
+- **Un cero que vigilar**: el Excel trae `0` en 4 sesiones (una de ellas cruzada, la del
+  2026-06-11, con 21 series y 6190 kg). Un 0 es un valor legítimo en la escala 0-10 —"un
+  entreno que existió y salió fatal"—, así que no se descarta; pero si ese cero fuera "no lo
+  rellené", esa sesión tendría carga 0 teniendo volumen. No pisa ningún dato del formulario.
 - **Kind:** change
 - **Outcome:** El usuario ve la carga de una sesión sin haber rellenado el formulario PM,
   porque el RPE de sesión lo trae el Excel del entrenador.

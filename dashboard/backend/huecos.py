@@ -205,12 +205,17 @@ def estado(dias: int = 14, ahora: datetime | None = None) -> dict:
                     if ultimo_peso else "Sin ninguna pesada"),
     }
 
-    # --- RPE de sesión: hubo entreno pero falta el rpd_sesion del PM ----------
+    # --- RPE de sesión: hubo entreno y NINGUNA de las dos fuentes lo trae -----
     # Sin él no hay sRPE_series y la sesión entera se cae de la carga. Es el hueco que
     # más rompe los datos, y por eso va aparte de "falta el PM".
+    # Desde el 2026-12-18 el RPE viene también del Excel del entrenador, y ahí es donde se
+    # rellena de verdad, así que el formulario en blanco ya NO significa que falte el dato.
+    # Mirando solo el formulario, este semáforo reclamaba días que ya tenían carga y decía
+    # de ellos "no cuentan para la carga" teniéndola: el aviso contradecía al panel.
     sin_rpe = [f for f in sesiones
                if (hoy - date.fromisoformat(f)).days <= VENTANA_RPE_D
-               and str(pm.get(f, {}).get("rpd_sesion", "")).strip() == ""]
+               and str(pm.get(f, {}).get("rpd_sesion", "")).strip() == ""
+               and str(sesiones[f].get("rpd_sesion_excel", "")).strip() == ""]
     ultimo_entreno = max(sesiones, default=None)
     fuentes["rpe"] = {
         "etiqueta": "RPE de sesión",

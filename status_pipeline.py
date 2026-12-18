@@ -232,61 +232,71 @@ def anotar_pendientes(sh_hub, pendientes):
 
 
 def drive_lookups():
-    """Lee el plan de entreno desde Drive -> {(plani, bloque): lookup_de_ejercicios}."""
+    """Lee el plan de entreno desde Drive.
+
+    Devuelve `(lookups, rpe)`: los nombres de ejercicio por (plani, bloque) y el RPE de
+    sesión por (plani, bloque, semana, dia).
+
+    Se leen las columnas **A a D en UNA sola petición**, no la columna A pestaña por
+    pestaña. Las dos cosas van juntas a propósito: el RPE vive en la D, y pedir una columna
+    más con `col_values` habría duplicado las ~40 peticiones de hoy, que ya costaban 58,5 s
+    medidos. Con `values_batch_get` el plan entero cabe en una.
+    """
     if not DRIVE_EXCEL_ID:
-        return {}
+        return {}, {}
     scopes = ["https://www.googleapis.com/auth/spreadsheets",
               "https://www.googleapis.com/auth/drive"]
     creds = Credentials.from_service_account_file(SA_JSON, scopes=scopes)
     gc = gspread.authorize(creds)
     sh = gc.open_by_key(DRIVE_EXCEL_ID)
-    sheets, fallidas = [], []
-    for ws in sh.worksheets():
-        # Un fallo aquí NO es lo mismo que una pestaña de gráfico sin columna A: la API de
-        # Google devuelve errores transitorios (429 y compañía) cada dos por tres. Antes los
-        # dos casos caían en el mismo `except: continue`, así que una pestaña de plan podía
-        # esfumarse en silencio y sus sesiones se escribían en la hoja SIN nombre de
-        # ejercicio, sin `tipo` y fuera de vol_basicos/vol_accesorios y de rm1. Medido: 2 de
-        # cada 7 lecturas devolvían el plan incompleto. Se reintenta, y lo que siga fallando
-        # se anota para decidir abajo si importa.
-        # Espera creciente (3, 6, 12, 24 s): lo que falla suele ser el límite de cuota de
-        # Google, y ese no se pasa en dos segundos. Son ~45 s en el peor caso y solo cuando
-        # algo va mal; el camino bueno no espera nada.
-        col = None
-        for intento in range(5):
-            try:
-                col = ws.col_values(1)
-                break
-            except Exception:
-                if intento < 4:
-                    time.sleep(3 * 2 ** intento)
-        if col is None:
-            fallidas.append(ws.title)
-            continue
-        sheets.append((ws.title, col))
 
-    # Si lo que se perdió era una pestaña de PLAN, los datos saldrían degradados sin que
-    # nadie se entere. Mejor reventar aquí que escribir una hoja a medias.
-    # Una pestaña que acaba en número puede ser una etapa nueva (`ep.rutas_automaticas`),
-    # y eso no se puede comprobar aquí porque justo lo que falló fue leer su columna A.
-    # Ante la duda cuenta como plan: perder una semana entera en silencio es peor que
-    # abortar de más.
-    plan_perdidas = [t for t in fallidas if ep.route_tab(t) or re.search(r'\d\s*$', t)]
-    if plan_perdidas:
+    # Solo las pestañas de REJILLA: una de gráfico no tiene celdas y hace que la petición
+    # entera falle con "Unable to parse range", llevándose por delante el plan completo.
+    hojas = [w for w in sh.worksheets()
+             if w._properties.get("sheetType", "GRID") == "GRID"]
+    rangos = [f"'{w.title}'!A:D" for w in hojas]
+
+    # La API de Google devuelve errores transitorios (429 y compañía) cada dos por tres, y
+    # perder una pestaña de plan en silencio escribe sesiones SIN nombre de ejercicio, sin
+    # `tipo` y fuera de vol_basicos/vol_accesorios y de rm1 (medido: 2 de cada 7 lecturas
+    # devolvían el plan incompleto cuando esto se tragaba los fallos). Ahora es UNA petición,
+    # así que o están todas o no está ninguna: no hay pérdida parcial que detectar después.
+    # Espera creciente (3, 6, 12, 24 s) porque lo que falla suele ser la cuota, y esa no se
+    # pasa en dos segundos. El camino bueno no espera nada.
+    respuesta = None
+    for intento in range(5):
+        try:
+            respuesta = sh.values_batch_get(rangos)
+            break
+        except Exception as e:
+            ultimo = e
+            if intento < 4:
+                time.sleep(3 * 2 ** intento)
+    if respuesta is None:
         raise RuntimeError(
-            "Drive no ha devuelto pestañas del plan tras 5 intentos: "
-            f"{', '.join(plan_perdidas)}. Sus sesiones se escribirían sin nombre de "
-            "ejercicio, así que se aborta. Reintenta en un rato."
+            f"Drive no ha devuelto el plan tras 5 intentos ({ultimo}). Sus sesiones se "
+            "escribirían sin nombre de ejercicio, así que se aborta. Reintenta en un rato."
         )
-    if fallidas:
-        print(f"  (aviso) pestañas sin columna A, ignoradas: {', '.join(fallidas)}")
+
+    # El orden de `valueRanges` es el de los rangos pedidos; una pestaña vacía viene sin
+    # clave `values`, que no es un fallo sino una pestaña sin nada.
+    tramos = respuesta.get("valueRanges", [])
+    if len(tramos) != len(hojas):
+        raise RuntimeError(
+            f"Drive ha devuelto {len(tramos)} rangos para {len(hojas)} pestañas. Sin "
+            "saber cuál falta, el plan se escribiría a medias; se aborta."
+        )
+    sheets = [(w.title, t.get("values", [])) for w, t in zip(hojas, tramos)]
+    col_a = [(t, [(f[0] if f else "") for f in filas]) for t, filas in sheets]
+
     # Lo que el usuario haya contestado sobre pestañas raras manda sobre la deducción; lo que
     # sigue sin poder resolverse se apunta para que Jarvis se lo pregunte.
     hub = open_sheet()
     manual = rutas_manuales(hub)
-    _, pendientes = ep.rutas_automaticas(sheets, manual)
+    _, pendientes = ep.rutas_automaticas(col_a, manual)
     anotar_pendientes(hub, pendientes)
-    return ep.extract_exercises(sheets, verbose=True, manual=manual)
+    return (ep.extract_exercises(col_a, verbose=True, manual=manual),
+            ep.extract_rpe(sheets, manual=manual, verbose=True))
 
 def build_entreno():
     # El keep sale de Drive si hay KEEP_DOC_ID, y si no del disco. En la VM no hay
@@ -297,7 +307,8 @@ def build_entreno():
         return pd.DataFrame(), pd.DataFrame()
     if not DRIVE_EXCEL_ID:
         print("  (aviso) DRIVE_EXCEL_ID no definido en .env; los sets saldrán sin nombres.")
-    lookups = ep.apply_basic_swaps(drive_lookups())
+    lookups_crudo, rpe_excel = drive_lookups()
+    lookups = ep.apply_basic_swaps(lookups_crudo)
     sets = ep.parse_keep(keep, lookups)
     # sesión: solo sesiones con fecha (las que pueden cruzarse con el resto)
     dated = sets[sets["fecha"].astype(str).str.len() == 10].copy()
@@ -322,6 +333,16 @@ def build_entreno():
         nh = g.loc[g["flag"].astype(str).str.contains("no_hecho", na=False), "ejercicio"]
         no_hechos = ", ".join(dict.fromkeys(
             x for x in nh.astype(str) if x and x.lower() not in ("none", "nan")))
+        # El RPE de la sesión, del EXCEL del entrenador. Es la fuente que de verdad se
+        # rellena: el formulario PM bajó al 14 % de los días mientras este número sigue
+        # puesto en el 93 % de las sesiones de la última etapa. El Excel no trae fecha —va
+        # indexado por (plan, bloque, semana, sesión)— y la fecha se la pone el keep, que
+        # es de donde sale este `g`.
+        # La clave se normaliza a número: el keep escribe `SEM07` sin quitar el cero y el
+        # Excel lo quita, así que comparar los textos tal cual dejaría fuera esas semanas
+        # sin dar ningún error.
+        rpe_x = rpe_excel.get(ep.clave_rpe(g["plani"].iloc[0], g["bloque"].iloc[0],
+                                        g["semana"].iloc[0], g["dia"].iloc[0]))
         dolor = ""
         if "dolor_sesion" in g:
             vals = g["dolor_sesion"].dropna().astype(str)
@@ -342,6 +363,7 @@ def build_entreno():
             mejor_e1rm=g["e1rm"].max(),
             vol_basicos=vb, vol_accesorios=va,
             dolor_sesion_keep=dolor,
+            rpd_sesion_excel=rpe_x,
         ))
     sesion = dated.groupby("fecha", as_index=False).apply(agg, include_groups=False)
     return sets, sesion
@@ -474,6 +496,28 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
              .merge(peso[["fecha","peso_kg"]] if not peso.empty else peso, on="fecha", how="left")
 
     df = df.sort_values("fecha").drop_duplicates(subset="fecha", keep="last").reset_index(drop=True)
+
+    # RPE DE SESIÓN: GANA SIEMPRE EL EXCEL. Hay dos fuentes del mismo número —el formulario
+    # PM y el Excel del entrenador— y la regla no se arbitra por día: donde el Excel tenga
+    # valor, ese es el bueno, y el formulario solo cubre lo que el Excel no diga (que es casi
+    # todo el histórico anterior, cuando el formulario sí se rellenaba).
+    #
+    # Esto se APARTA del criterio de los dolores de sesión, donde manda el formulario y el
+    # keep solo cubre la ventana intermedia. Y se aparta por una razón concreta: allí el
+    # formulario es la versión repasada de un borrador, y aquí el formulario es justamente el
+    # que se dejó de rellenar (14 % de los días) mientras el Excel se rellena de verdad (93 %
+    # de las sesiones de la última etapa). La regla no es "manda el formulario": es **manda
+    # la fuente que de verdad se rellena**, y eso da resultados distintos en los dos sitios.
+    #
+    # Las dos columnas se conservan en `derived_diario` para poder ver de dónde salió cada
+    # número; la que usan el sRPE y todo lo demás es `rpd_sesion`.
+    if "rpd_sesion_excel" in df:
+        df["rpd_sesion_excel"] = pd.to_numeric(df["rpd_sesion_excel"], errors="coerce")
+        if "rpd_sesion" in df:
+            df["rpd_sesion_form"] = pd.to_numeric(df["rpd_sesion"], errors="coerce")
+            df["rpd_sesion"] = df["rpd_sesion_excel"].combine_first(df["rpd_sesion_form"])
+        else:
+            df["rpd_sesion"] = df["rpd_sesion_excel"]
 
     # Sueño. Dos magnitudes distintas que NO se mezclan:
     #   sueno_horas       -> horas realmente dormidas, las mide el reloj (Intervals).

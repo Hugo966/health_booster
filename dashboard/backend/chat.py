@@ -336,6 +336,16 @@ def _tool_dia(fecha: str) -> dict:
                 continue    # ese campo es del otro formulario
             if origen.get(k) not in ("", None):
                 resumen[k] = origen[k]
+            elif k == "rpd_sesion" and fila.get("rpd_sesion_excel") not in ("", None):
+                # El RPE de sesión tiene DOS fuentes desde el 2026-12-18, y el formulario ya
+                # no es la que manda: el Excel del entrenador gana siempre. Así que un PM
+                # relleno pero con este campo en blanco NO significa "no hay RPE" — solo
+                # significa que no lo contestó ahí. Sin esta rama, un día con el PM a medias
+                # borraba el valor del Excel y Jarvis decía que no había carga mientras el
+                # panel la pintaba: justo la contradicción que la regla de arriba evita en
+                # el otro sentido. El vacío de un formulario solo borra lo que ese
+                # formulario es dueño de decir.
+                resumen[k] = fila["rpd_sesion_excel"]
             else:
                 resumen.pop(k, None)
     if peso.get("peso_kg") not in ("", None):

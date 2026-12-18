@@ -461,6 +461,93 @@ def extract_exercises(source, verbose=False, manual=None):
                   f"escribes en el keep, el semáforo se pondrá en ámbar.")
     return out
 
+
+# Columna del Excel donde el entrenador escribe el RPE de la sesión. Las A-C van COMBINADAS
+# para el nombre del ejercicio, así que el valor cae en la D (índice 3). Verificado contra
+# la hoja el 2026-12-18: fila `RPE EN LA SESIÓN (0-10)`, columna D.
+COL_RPE = 3
+
+
+def clave_rpe(plani, bloque, semana, dia):
+    r"""Clave (plan, bloque, semana, sesión) con los números canonizados.
+
+    El keep y el Excel escriben los mismos números con formatos distintos —el keep hace
+    `SEM(\d+)` sin quitar el cero de delante y el Excel lo quita—, así que comparar los
+    textos tal cual deja fuera esas sesiones SIN dar ningún error. Lo que no sea un número
+    se deja como está: mejor no casar que casar con otra sesión.
+
+    La usan los DOS lados (`extract_rpe` al construir y `status_pipeline` al buscar), y por
+    eso vive aquí sola: dos copias de esta función es cómo deja de casar nada.
+    """
+    def n(v):
+        t = str(v).strip()
+        return str(int(t)) if t.isdigit() else t
+    return (n(plani), n(bloque), n(semana), n(dia))
+
+
+def _rpe_valido(celda):
+    """El RPE de la celda, o None. Acepta la coma decimal, que es como se escribe aquí."""
+    t = str(celda or "").strip().replace(",", ".")
+    if not t:
+        return None
+    try:
+        v = float(t)
+    except ValueError:
+        return None
+    # Fuera de 0-10 es un dato mal metido, no un esfuerzo: mejor no tenerlo que inventarlo.
+    return v if 0 <= v <= 10 else None
+
+
+def extract_rpe(sheets, manual=None, verbose=False):
+    """Lee el RPE de sesión del plan -> {(plani, bloque, semana, dia): rpe}.
+
+    `sheets`: iterable de (titulo, filas), donde cada fila es la lista de celdas de esa
+    fila de la pestaña. Hace falta la fila ENTERA y no solo la columna A porque el valor
+    está en la D; el resto del plan sí se lee por la columna A (`extract_exercises`).
+
+    Existe porque el formulario PM dejó de rellenarse (14 % de los días) mientras este
+    mismo número sigue puesto en el Excel (93 % de las sesiones de la última etapa). El
+    reconocedor de la fila ya existía —`RPE_ROW_RE`, que `extract_exercises` usa para
+    SALTARSE esa fila— y lo único que faltaba era leer su valor.
+
+    La fila va DESPUÉS de su cabecera `Sesión N`, así que el RPE se le atribuye a la
+    sesión abierta en ese momento. Sin sesión abierta se ignora: sin saber de qué día es,
+    el número no vale para nada y colgárselo al día equivocado es peor que no tenerlo.
+    """
+    sheets = list(sheets)
+    # El enrutado (pestaña -> plan/bloque/semana) se decide con la columna A, igual que en
+    # `extract_exercises`, para que las dos lecturas no puedan discrepar sobre qué semana es.
+    col_a = [(t, [(f[0] if f else "") for f in filas]) for t, filas in sheets]
+    auto, _ = rutas_automaticas(col_a, manual)
+    out, sin_sesion = {}, 0
+    for titulo, filas in sheets:
+        dest = route_tab(titulo) or auto.get(titulo)
+        if dest is None:
+            continue
+        plani, bloque, wk = dest
+        dia = None
+        for fila in filas:
+            a = str(fila[0] if fila else "").strip()
+            if not a:
+                continue
+            ms = SES_RE.match(a)
+            if ms:
+                dia = ms.group(1)
+                continue
+            if RPE_ROW_RE.match(a.lower()):
+                if dia is None:
+                    sin_sesion += 1
+                    continue
+                v = _rpe_valido(fila[COL_RPE] if len(fila) > COL_RPE else "")
+                if v is not None:
+                    out[clave_rpe(plani, bloque, wk, dia)] = v
+    if verbose:
+        print(f"  [Plan] RPE de sesión leído del Excel: {len(out)} sesiones")
+        if sin_sesion:
+            print(f"  [Plan]   ({sin_sesion} filas de RPE sin cabecera `Sesión N` encima, ignoradas)")
+    return out
+
+
 def parse_segment(seg):
     raw=seg.strip()
     if not raw: return None
