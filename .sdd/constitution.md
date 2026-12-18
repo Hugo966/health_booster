@@ -1,6 +1,6 @@
 ---
 artifact: constitution
-version: 1.1.0
+version: 1.2.0
 status: active
 owner: el autor del proyecto (desarrollador único)
 ---
@@ -179,7 +179,7 @@ cableada, sin autenticación) y esa decisión está tomada y documentada en
 
 **Implicaciones**
 Una interfaz con una sola implementación, una configuración para un valor que no cambia o
-un framework de pruebas para siete scripts son complejidad, no calidad. La excepción son
+un framework de pruebas para nueve scripts son complejidad, no calidad. La excepción son
 los seams que ya se ganaron por una razón medida (`proveedor.py`, la API HTTP de
 formularios que consumen por igual el PC y el móvil).
 

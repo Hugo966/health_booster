@@ -1,6 +1,6 @@
 ---
 artifact: roadmap
-version: 1.2.0
+version: 1.3.0
 status: active
 owner: el autor del proyecto
 ---
@@ -146,8 +146,21 @@ grandes y están sin refinar a propósito.
 - **Cómo se sabe que arregla algo:** `test_de_ayer.py` se pasó contra la implementación
   vieja y **falla** («el hueco de dos días se rellenó con 60.0»). Una prueba que pasa antes
   y después no demuestra nada.
+- **Cuánto se mueven los valores que ya se han visto en el panel: NADA, medido.** De las
+  188 filas de `derived_diario` (2026-06-08 → 2026-12-18) solo **3** tienen el día anterior
+  ausente, que son las únicas donde las dos formas de desplazar difieren — y en esas tres el
+  HRV y el sueño están vacíos de todas formas, así que el `shift(1)` tampoco sacaba de ahí
+  ningún número. **Cambian 0 filas de 188**, y ni un par del heatmap pierde `n`. O sea que
+  esto es **preventivo**: evita el valor falso el día que un hueco caiga entre dos días CON
+  datos, que con un histórico donde los formularios van al 28-34 % es cuestión de tiempo.
 - **Sin migración:** el pipeline reconstruye `derived_diario` entero en cada pasada, así
   que las dos columnas se recalculan solas en la siguiente hora.
+- **Lo que salió de la revisión independiente** (`specs/revisiones/rm-02-rm-03.md`): el
+  arreglo cambiaba el modo de fallo de «número mal alineado, visible» a «columna vacía,
+  invisible», que es la dirección contraria a la que pide PR-006. `de_ayer` avisa ahora
+  cuando hay fechas ilegibles. Lo que el aviso NO caza queda escrito en el código: un serial
+  de hoja sin normalizar (46258) **no** es ilegible —pandas lo manda a 1970— y vacía la
+  columna en silencio; por eso la normalización de `consolidate` no es cosmética.
 - **Kind:** change
 - **Outcome:** `hrv_ayer` y `sueno_horas_ayer` traen el dato del día natural anterior, y con
   un hueco de días no cuelgan el dato de un día a la noche de otro.

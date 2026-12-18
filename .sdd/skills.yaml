@@ -11,7 +11,7 @@
 # el repositorio: no hace falta instalarlas para trabajar en el proyecto, pero una máquina
 # sin ellas trabajará sin esa guía y hay que decirlo.
 
-version: 1.1.0
+version: 1.2.0
 
 skills:
   # --- la propia metodología -------------------------------------------------
@@ -134,7 +134,7 @@ skills:
   - skill: ci-cd-and-automation
     covers: [integracion-continua]
     use-when: [design, build]
-    why: "Para el hueco de verificación: no hay CI ni lanzador de pruebas. Solo aplica si el usuario decide cerrarlo: es el item RM-07 del roadmap."
+    why: "Para el hueco de verificación que queda: no hay CI (el lanzador lo cerró `probar.sh` el 2026-12-18). Solo aplica si el usuario decide cerrarlo: es el item RM-07 del roadmap."
     source: "~/.claude/skills/ci-cd-and-automation"
     status: proposed
     decision: "aplazada el 2026-12-17: depende del item RM-07 del roadmap, que todavía no está decidido. Si el usuario decide que no hay CI, esta pasa a `retired`"

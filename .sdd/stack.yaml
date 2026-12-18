@@ -5,7 +5,7 @@
 # de `package.json`, del `.env.example` y de `HANDOFF.md`. Casi todo entra como
 # `decided-by: existing`: ya está en uso y medido, no es una propuesta.
 
-version: 1
+version: 2
 
 technologies:
   # --- lenguajes y ejecución -------------------------------------------------
@@ -376,7 +376,7 @@ technologies:
     status: proposed
     decided-by: null
     fixed: false
-    rationale: "No hay CI. Los siete scripts de prueba y `npm run build` se pasan a mano, así que pasarlos depende de acordarse. Decisión del usuario: es el item RM-07 del roadmap."
+    rationale: "No hay CI: nada obliga a pasar la suite antes de subir. Lanzador sí hay desde el 2026-12-18 (`probar.sh`, RM-02), así que ya no depende de acordarse de nueve cosas, solo de lanzarlo. Decisión del usuario: es el item RM-07 del roadmap."
     adr: null
     decision: null
     research: null

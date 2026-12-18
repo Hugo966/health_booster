@@ -1,6 +1,6 @@
 ---
 artifact: architecture
-version: 1.0.0
+version: 1.1.0
 status: active
 owner: el autor del proyecto (desarrollador único)
 ---
@@ -576,23 +576,21 @@ la describen (no se ha entrado en ella), y el comportamiento en vivo de la voz e
   **Referencia:** `status_pipeline.py` (cálculo del ACWR), `CorrelationHeatmap.tsx` (los
   pares).
 
-- **Gap:** sin verificación automatizada (ni CI, ni lanzador de pruebas, ni lint, ni tipos
-  en Python).
-  **Impacto:** en un proyecto cuyo fallo típico no lanza excepción, pasar las pruebas depende
-  de acordarse. Es el hueco que más barato sale cerrar y más caro sale dejar.
-  **Estado:** conocido.
+- **Gap:** sin CI, sin lint y sin comprobador de tipos en Python.
+  **Impacto:** nada obliga a pasar la suite antes de subir; depende de que alguien la lance.
+  **Estado:** conocido. **El lanzador ya NO es parte de este hueco**: `probar.sh` lo cerró el
+  2026-12-18 (RM-02) y pasa las nueve pruebas más el build en ~10 s. Lo que falta es CI,
+  que es RM-07.
 
-- **Gap:** `.env.example` no documenta `ELEVENLABS_*`, `KEEP_DOC_ID` ni las variables del
-  escuchador y del servicio de voz.
-  **Impacto:** una máquina sin `KEEP_DOC_ID` lee su keep local y se desincroniza sin dar
-  error. Es literalmente el fallo que PR-001 prohíbe, en la plantilla de configuración.
-  **Estado:** conocido.
+- ~~**Gap:** `.env.example` no documenta `ELEVENLABS_*`, `KEEP_DOC_ID` ni las variables del
+  escuchador y del servicio de voz.~~
+  **CERRADO el 2026-12-18** por F001 (RM-01): la plantilla declara las 38 que el código lee,
+  y `test_entorno.py` falla si se añade una lectura sin documentarla.
 
-- **Gap:** `hrv_ayer` y `sueno_horas_ayer` se desplazan con `shift(1)` (por filas) en vez de
-  por fecha natural, como sí se arregló para la cafeína.
-  **Impacto:** con un hueco de días, le cuelgan el dato de un día a la noche de otro, sin
-  error. Mismo defecto, mismo sitio, sin arreglar.
-  **Estado:** conocido, sin arreglar.
+- ~~**Gap:** `hrv_ayer` y `sueno_horas_ayer` se desplazan con `shift(1)` (por filas) en vez
+  de por fecha natural, como sí se arregló para la cafeína.~~
+  **CERRADO el 2026-12-18** (RM-03): el desplazamiento vive en `status_pipeline.de_ayer()` y
+  lo usan las tres columnas. No queda ningún `shift(1)` en el pipeline.
 
 - **Gap:** el reconocedor de Android se reinicia solo y se come las primeras palabras.
   **Impacto:** la voz en el móvil pierde palabras, que es justo donde más se usa.

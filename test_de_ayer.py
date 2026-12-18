@@ -53,4 +53,12 @@ assert vacio(d[1]), "el hueco de cuatro días se rellenó"
 d = ayer([("2026-11-01", 60), ("no es una fecha", 65), ("2026-11-02", 70)])
 assert d[2] == 60
 
+# --- fechas repetidas: no revientan, y gana la ÚLTIMA fila --------------------
+# Es la mitad de para lo que existen las guardas de `de_ayer`, y sin esta prueba quitar el
+# `~index.duplicated(...)` dejaría la suite en verde y reventaría con `InvalidIndexError`
+# el primer día duplicado de la hoja. Que gane la última cuadra con `consolidate`, donde
+# el dedup va DESPUÉS de ordenar por fecha, así que la última es la más reciente.
+d = ayer([("2026-11-01", 60), ("2026-11-01", 61), ("2026-11-02", 70)])
+assert d[2] == 61, f"con fecha repetida debería ganar la última fila, salió {d[2]}"
+
 print("OK")

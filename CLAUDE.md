@@ -455,6 +455,7 @@ histórico de git se publicaría al hacer el repo público.
 ## Comandos
 
 ```bash
+./probar.sh                 # TODAS las comprobaciones: 9 pruebas + VAD + build (~10 s)
 ./run.sh                    # pipeline + backend (8099) + frontend (5173)
 ./run.sh --no-pipeline      # solo servir, sin tocar datos
 ./venv/bin/python status_pipeline.py     # solo actualizar datos

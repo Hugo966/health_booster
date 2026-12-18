@@ -401,9 +401,23 @@ def de_ayer(df, columna):
     fallo característico de este proyecto.
     """
     f = pd.to_datetime(df["fecha"], errors="coerce")
+    # Una fecha ilegible no rompe el map: lo deja sin casar, así que esos días saldrían
+    # VACÍOS sin que nadie proteste y el panel lo leería como falta de datos. Desplazar por
+    # fecha vale justo porque la fecha se entiende, así que cuando no se entiende hay que
+    # decirlo. `consolidate` normaliza `fecha` a texto AAAA-MM-DD antes de llegar aquí, así
+    # que esto no debería saltar nunca; el día que salte, cambió algo aguas arriba.
+    #
+    # OJO con lo que este aviso NO caza: un serial de hoja de cálculo sin normalizar (46258)
+    # no es ilegible — pandas lo lee como nanosegundos y lo manda a 1970, con lo que casa
+    # con nada y la columna sale vacía EN SILENCIO. Por eso la normalización de
+    # `consolidate` no es cosmética: es lo que hace fiable este desplazamiento.
+    if f.isna().any():
+        print(f"  (aviso) {int(f.isna().sum())} fechas ilegibles al calcular "
+              f"'{columna}' de ayer: esos días saldrán vacíos.")
     valores = pd.Series(df[columna].values, index=f)
-    # Fechas ilegibles o repetidas romperían el map; en `consolidate` no las hay (se
-    # deduplica antes), pero estas funciones se usan sueltas desde los tests.
+    # Las repetidas sí romperían el map. En `consolidate` no las hay —se deduplica por
+    # fecha antes—, pero estas funciones se usan sueltas desde los tests. Gana la ÚLTIMA
+    # fila que llega, que allí es la más reciente porque el dedup va tras el orden.
     valores = valores[~valores.index.isna()]
     valores = valores[~valores.index.duplicated(keep="last")]
     return pd.Series((f - pd.Timedelta(days=1)).map(valores).values, index=df.index)
@@ -515,7 +529,8 @@ def consolidate(am, pm, peso, objetivo, sesion, duraciones):
     # Las dos por FECHA, igual que la cafeína: con `shift(1)` arrastraban el mismo defecto
     # —un hueco de días colgaba el dato al día equivocado— y nadie se enteraba.
     df["hrv_ayer"] = de_ayer(df, "hrv_rmssd") if "hrv_rmssd" in df else None
-    df["sueno_horas_ayer"] = de_ayer(df, "sueno_horas") if "sueno_horas" in df else None
+    # `sueno_horas` la crea siempre consolidate más arriba; `hrv_rmssd` puede no venir.
+    df["sueno_horas_ayer"] = de_ayer(df, "sueno_horas")
     if "sRPE" in df:
         df["sRPE_7d"]  = df["sRPE"].rolling(7,  min_periods=1).sum()
         df["sRPE_28d"] = df["sRPE"].rolling(28, min_periods=1).sum()
