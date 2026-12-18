@@ -376,10 +376,10 @@ def generar(sesion: str | None = None) -> str:
     if sin_rpe:
         partes.append(
             f"  AVISO: esa carga NO incluye {len(sin_rpe)} entreno(s) de los últimos "
-            f"{VENTANA_CARGA_D} días ({', '.join(sin_rpe)}): les falta el RPE de "
-            "sesión porque el formulario PM está sin rellenar. La carga real es MAYOR que "
-            "ese número, así que no concluyas que va descargado. Puedes rellenárselo tú "
-            "con `guardar_pm` si te dice qué tal fue la sesión."
+            f"{VENTANA_CARGA_D} días ({', '.join(sin_rpe)}): no tienen RPE de sesión "
+            "en NINGUNA de sus dos fuentes, ni el Excel del entrenador ni el formulario PM. "
+            "La carga real es MAYOR que ese número, así que no concluyas que va descargado. "
+            "Puedes rellenárselo tú con `guardar_pm` si te dice qué tal fue la sesión."
         )
 
     # Formularios pendientes. Se calcula contra las pestañas ORIGEN (huecos.estado), no
