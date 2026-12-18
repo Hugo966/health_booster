@@ -2,7 +2,10 @@
 artifact: design
 feature: F001
 status: approved
-version: 5
+version: 6
+# La 6 (2026-12-18) corrige §5.2: la fila de ANTHROPIC_API_KEY seguía afirmando el hecho
+# que requirements.md@4 marcó refutado. Es la tabla de la que Build copia sin volver a
+# deducir, así que dejarla mal reinyecta el fallo en la siguiente pasada.
 upstream: [brief.md@2, requirements.md@3]
 # La 5 solo pone al día §5.2: el default de JARVIS_SESION dejó de ser un nombre de sesión
 # fijo cuando el escuchador pasó a montarlo como base + fecha (main, 1033957). La plantilla
@@ -293,7 +296,7 @@ volver a deducirlos; cualquier cosa que no esté aquí se mira en el código, no
 | `JARVIS_PROVEEDOR` | `main.py`, `proveedor.py` | Con default: `ollama` | Se usa Ollama |
 | `OLLAMA_URL` | `proveedor.py` | Con default: `http://localhost:11434` | Se usa esa |
 | `OLLAMA_MODELO` | `proveedor.py` | Con default: **`qwen2.5:7b`** | Se usa 7b, que **no cabe** en 6 GB de VRAM (el comentario que ya está lo explica medido) |
-| `ANTHROPIC_API_KEY` | `chat.py`, `proveedor.py` | Obligatoria **si** `JARVIS_PROVEEDOR=anthropic` | `os.environ[...]` → `KeyError` al crear el cliente. Con `ollama` no hace falta (ASM-03) |
+| `ANTHROPIC_API_KEY` | `chat.py`, `proveedor.py` | Obligatoria **siempre**, también con `ollama` | `os.environ[...]`. Con `anthropic`, `KeyError` al crear el cliente. Con `ollama` NO revienta y es peor: el enrutado de `chat.py` la usa en CADA mensaje sin mirar el proveedor y un `except` se traga el fallo — sin muletilla y sin el atajo de las cortas, en silencio (**ASM-03 refutada el 2026-12-18**) |
 | `ANTHROPIC_MODELO` | `proveedor.py` | Con default: `claude-sonnet-5` | Se usa ese |
 | `GROQ_API_KEY` | `rapido.py` | Opcional que degrada | Muletillas pregrabadas en vez de a medida. Ya explicado en la plantilla |
 | `GROQ_MODELO` | `rapido.py` | Opcional que degrada (default vacío **a propósito**) | Igual. El comentario que ya está explica por qué no lleva default |

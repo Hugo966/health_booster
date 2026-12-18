@@ -2,7 +2,9 @@
 artifact: requirements
 feature: F001
 status: approved
-version: 4
+version: 5
+# La 5 (2026-12-18) corrige la justificación de REQ-08, que conservaba la frase sobre
+# .env.production que H-07 ya había corregido en la plantilla.
 # La 4 (2026-12-18) refuta ASM-03 y corrige AC-02.2 en consecuencia: ANTHROPIC_API_KEY hace
 # falta también con el proveedor "ollama". Ningún requisito ni NFR cambia de contenido; el
 # único criterio tocado es AC-02.2, que pedía afirmar un hecho que resultó ser falso.
@@ -322,8 +324,7 @@ La plantilla DEBE nombrar, sin declararlas como claves, dónde se configuran las
 - **Justificación:** son 3 variables que el frontend lee (`VITE_API_BASE`, `VITE_TTS_URL`,
   `VITE_JARVIS_PROVEEDOR`). Las DOS primeras viven en `dashboard/frontend/.env.production`,
   que sí está trackeado; la tercera NO está ahí, y no debe estarlo: es un override de
-  desarrollo y ese fichero solo se lee al compilar, así que sería el único sitio donde no
-  surte efecto. Declararlas en `.env.example` sería prometer un efecto que no ocurre: Vite no
+  desarrollo y ese fichero no se lee con `npm run dev`, que es justo cuando haría falta. Declararlas en `.env.example` sería prometer un efecto que no ocurre: Vite no
   lee ese fichero. Pero quien monta el proyecto tiene que saber que existen, o compila un
   bundle con `localhost` dentro — que ya pasó el 2026-09-09.
 

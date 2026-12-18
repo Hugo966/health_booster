@@ -2,7 +2,8 @@
 artifact: plan
 feature: F001
 status: checked
-version: 4
+version: 5
+# La 5 (2026-12-18) arrastra la misma corrección de ANTHROPIC_API_KEY.
 upstream: [design.md@4, requirements.md@2]
 ---
 
@@ -92,8 +93,9 @@ coinciden con la lista de `design.md` §11. Una tarea retirada conserva su ID co
 4. **Bloque 3 — el asistente.** Los tres bloques que hoy ya explican su porqué (Groq, Ollama
    y `JARVIS_USUARIO`) se **mueven enteros, sin reescribirlos** (AC-02.4): es texto que ya
    está bien y cualquier reescritura solo puede perder información. Se les añade, a los que
-   no lo digan, el carácter. `ANTHROPIC_API_KEY` dice «obligatoria **si**
-   `JARVIS_PROVEEDOR=anthropic`» (AC-02.2, ASM-03). `OLLAMA_MODELO` conserva su comentario
+   no lo digan, el carácter. `ANTHROPIC_API_KEY` dice que hace falta **siempre**,
+   también con `ollama`, porque el enrutado la usa en cada mensaje sin mirar el proveedor
+   (AC-02.2; ASM-03 refutada el 2026-12-18). `OLLAMA_MODELO` conserva su comentario
    medido y dice que el default del código es **`qwen2.5:7b`**, distinto del ejemplo
    `qwen2.5:3b`, que es el caso que AC-06.2 pone como modelo a seguir.
 5. **Bloque 4 — la voz.** Las seis `ELEVENLABS_*` y `JARVIS_MULETILLAS`. `ELEVENLABS_API_KEY`
